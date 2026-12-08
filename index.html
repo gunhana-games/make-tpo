@@ -460,6 +460,7 @@ addEventListener("pagehide",()=>{ if(bgm) bgm.pause(); });
 
 // ---- 画面の出し入れ ----
 function show(id){ for(const s of document.querySelectorAll(".sheet")) s.classList.toggle("show", s.id===id); }
+$("app").addEventListener("scroll",e=>{ if(e.target.id==="app"&&e.target.scrollTop) e.target.scrollTop=0; });
 function setPlay(on){ playing=on; $("hud").style.display=on?"flex":"none"; $("panel").style.display=on?"flex":"none"; $("memo").style.display=on?"block":"none"; }
 
 function openAsk(keep){
@@ -481,7 +482,10 @@ function buildCats(){
 function refresh(){
   const s=scene(), it=ITEMS[curCat], left=limit()-used();
   [...$("cats").children].forEach((b,i)=>{ b.classList.toggle("sel",i===curCat); b.classList.toggle("done",sel[ITEMS[i].key]!=null); });
-  const cb=$("cats").children[curCat]; if(cb&&cb.scrollIntoView) cb.scrollIntoView({behavior:"smooth",inline:"nearest",block:"nearest"});
+  const cs=$("cats"), cb=cs.children[curCat];
+  if(cb){ const l=cb.offsetLeft-cs.offsetLeft, r=l+cb.offsetWidth;
+    if(l<cs.scrollLeft) cs.scrollTo({left:l-12,behavior:"smooth"});
+    else if(r>cs.scrollLeft+cs.clientWidth) cs.scrollTo({left:r-cs.clientWidth+12,behavior:"smooth"}); }
   $("info").textContent=`${it.name}（${it.min}分）… ${it.info}`;
   const box=$("opts"); box.innerHTML="";
   const mk=(label,idx,o)=>{ const b=document.createElement("button"); b.className="opt"+((sel[it.key]==null?-1:sel[it.key])===idx?" on":"");
