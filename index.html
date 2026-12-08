@@ -215,6 +215,7 @@
   <div class="sheet" id="sSel">
     <span class="tag">場面をえらぶ</span>
     <p id="selTxt"></p>
+    <button class="big" id="bRound">3場面で遊ぶ</button>
     <div id="selList"></div>
   </div>
 </div>
@@ -650,7 +651,7 @@ $("bMake").onclick=()=>{ SE.btn(); startMake(); };
 $("go").onclick=goOut;
 $("bNext").onclick=()=>{ SE.btn(); if(lastInRound()){ if(round.length>1) openSum(); else openSel(); return; } rpos++; sceneNo=round[rpos]; openAsk(); };
 $("bSumShare").onclick=shareSum;
-$("bAgain").onclick=()=>{ SE.btn(); newRound(); };
+$("bAgain").onclick=$("bRound").onclick=()=>{ SE.btn(); if(!bgm||bgm.paused) bgmStart(); newRound(); };
 $("bRetry").onclick=()=>{ SE.btn(); openAsk(true); };                 // もう一度は、同じハプニングのまま
 $("bSel").onclick=$("bSel2").onclick=$("bSel3").onclick=()=>{ SE.btn(); openSel(); };
 $("bImg").onclick=()=>{ SE.btn(); saveImage(); };
