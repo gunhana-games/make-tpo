@@ -219,7 +219,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261208"></script>
+<script src="scenes.js?v=20261208b"></script>
 <script src="audio.js?v=20261208"></script>
 <script>
 "use strict";
@@ -469,7 +469,7 @@ function openAsk(keep){
   const s=scene(); if(!keep) ev=pickEvent(); setPlay(false); app.classList.remove("out"); sel={}; extra={}; curCat=0; redraw(); app.style.background=s.bg;
   $("askNo").textContent=round.length>1?`${rpos+1} / ${round.length}`:"えらんだ場面"; $("askName").textContent=s.name; $("askText").textContent="「"+s.ask+"」";
   $("askEv").style.display=ev?"block":"none"; if(ev) $("askEv").innerHTML=`<b>今日のハプニング</b>${ev.name}<br><small>${ev.note}</small>`;
-  $("askTime").innerHTML=`出発まで <b>${limit()}分</b>。全部は塗れないので、何をあきらめるかも考えよう。`;
+  $("askTime").innerHTML=`出発まで <b>${limit()}分</b>。時間いっぱい使わなくてもいい。足しすぎにも気をつけて。`;
   if(bgm) bgmStart();                                             // 場面に合わせて、BGMの大きさを変える（お葬式は小さく）
   show("sAsk");
 }
