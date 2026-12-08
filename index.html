@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>そのメイクで行くの？ ― TPOメイクゲーム</title>
+<meta name="description" content="出勤、面接、初デート、結婚式、お葬式…。その場に合うメイクを、時間内に仕上げるゲーム。1回3場面。盛りすぎるとアウト。">
+<meta property="og:title" content="そのメイクで行くの？">
+<meta property="og:description" content="出勤・面接・お葬式・浴衣…。その場に合うメイクを、時間内に仕上げよう。盛りすぎるとアウト。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gunhana.com/make-tpo/">
+<meta property="og:image" content="https://gunhana.com/make-tpo/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="そのメイクで行くの？">
+<meta name="twitter:description" content="出勤・面接・お葬式・浴衣…。その場に合うメイクを、時間内に仕上げよう。盛りすぎるとアウト。">
+<meta name="twitter:image" content="https://gunhana.com/make-tpo/ogp.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root{ --ink:#6b3f50; --sub:#8a5a6a; --pink:#e98aa6; --line:#e3b6c4; --paper:#fffaf8; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:#f3c9d6;color:var(--ink)}
+  #app{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:480px;transform:translateX(-50%);overflow:hidden;background:#fbd7e3;transition:background .5s}
+  #bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .6s}
+  #app.out #bg{opacity:1}
+  #fw{position:absolute;inset:0;overflow:hidden}
+  #app.out #fw{inset:auto;left:16px;top:44px;width:160px;height:160px;border-radius:50%;border:5px solid #fff;box-shadow:0 8px 24px #0005;background:#fbd7e3;animation:mirror .5s cubic-bezier(.2,1.4,.4,1) both}
+  #app.out canvas#c{height:408px;top:-99px}
+  @keyframes mirror{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  canvas#c{position:absolute;top:0;left:50%;height:calc(100vh - 168px);height:calc(100dvh - 168px);transform:translateX(-50%);display:block}
+  canvas#c.pon{animation:pon .22s ease-out}
+  @keyframes pon{0%{transform:translateX(-50%) scale(1.018)}100%{transform:translateX(-50%) scale(1)}}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:active{transform:scale(.93)}
+
+  /* 上: 場面・残り時間・華やかさ */
+  #hud{position:absolute;left:0;right:0;top:0;padding:10px 12px 8px;display:none;gap:8px;align-items:center;background:linear-gradient(#fffaf8ee,#fffaf8cc 70%,#fffaf800)}
+  #hud .col{flex:1;min-width:0}
+  #sname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #meter{height:10px;border-radius:99px;background:#f3dfe5;overflow:hidden;margin-top:5px;position:relative}
+  #meter i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#f6b7c8,#e9739a);transition:width .3s}
+  #mlab{font-size:11px;color:var(--sub);margin-top:2px}
+  #time{font-size:13px;text-align:center;line-height:1.1;white-space:nowrap}
+  #time b{display:block;font-size:26px}
+  #time.low b{color:#d2456f}
+  #time.shake{animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+  #go{padding:12px 14px;border-radius:16px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 #c9698a;white-space:nowrap}
+
+  /* 下: コスメえらび */
+  #panel{position:absolute;left:0;right:0;bottom:0;height:176px;background:var(--paper);border-top:2px solid var(--line);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  #info{font-size:12px;color:var(--sub);padding:7px 12px 0;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #opts{display:flex;gap:8px;padding:6px 12px;overflow-x:auto;min-height:56px;align-items:center;scrollbar-width:none}
+  #cats{display:flex;gap:6px;padding:6px 12px 10px;overflow-x:auto;border-top:1px dashed var(--line);scrollbar-width:none}
+  #opts,#cats{touch-action:pan-x;cursor:grab;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #opts.drag,#cats.drag{cursor:grabbing}
+  #opts.drag button,#cats.drag button{pointer-events:none}
+  #opts::-webkit-scrollbar,#cats::-webkit-scrollbar{display:none}
+  .opt{flex:none;padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .opt.on{background:var(--pink);border-color:var(--pink);color:#fff}
+  .opt .sw{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0002}
+  .opt small{font-size:11px;opacity:.75}
+  .cat{flex:none;padding:8px 12px;border-radius:12px;border:2px solid transparent;background:#f8e6ec;font-size:13px;white-space:nowrap;position:relative}
+  .cat.sel{border-color:var(--pink);background:#fff}
+  .cat.done::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--pink);border:2px solid #fff}
+
+  /* かぶせる画面（タイトル・依頼・結果） */
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #a0506a33;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1);max-height:66%;overflow-y:auto}
+  .sheet.show{transform:none}
+  .sheet h1{font-size:28px;margin:0 0 4px;letter-spacing:.02em}
+  .sheet h2{font-size:21px;margin:0 0 8px}
+  .sheet p{margin:6px 0;line-height:1.7;font-size:15px}
+  .tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;background:#f8e6ec;color:var(--sub);margin-bottom:8px}
+  .ask{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;margin:10px 0}
+  .big{display:block;width:100%;padding:15px;border-radius:18px;border:0;background:var(--pink);color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 0 #c9698a;margin-top:14px}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .row button{flex:1;padding:12px 6px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:14px}
+  #arrive{font-size:13px;color:var(--sub);margin:0 0 6px}
+  #rank{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .late{opacity:0;animation:up .4s ease-out 2.2s forwards}
+  #rank .mark{font-size:54px;line-height:1;font-weight:700;color:var(--pink);animation:stamp .35s cubic-bezier(.2,1.6,.4,1) 2.2s both}
+  #rank.out .mark{color:#7b7486}
+  @keyframes stamp{0%{transform:scale(2.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+  .say{display:flex;gap:10px;align-items:flex-start;margin:8px 0;opacity:0;transform:translateY(10px);animation:up .35s ease-out forwards}
+  .say b{flex:none;font-size:12px;background:#f8e6ec;border-radius:10px;padding:4px 8px;min-width:76px;text-align:center}
+  .say span{font-size:15px;line-height:1.5}
+  @keyframes up{to{opacity:1;transform:none}}
+  #why{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff;border:1px dashed var(--line);font-size:13px;line-height:1.7}
+  #why div.g::before{content:"○ ";color:#e9739a} #why div.b::before{content:"× ";color:#7b7486}
+  #line{margin:12px 2px 0}
+  #lineBar{position:relative;height:12px;border-radius:99px;background:#efe2e6}
+  #lineOk{position:absolute;top:0;bottom:0;border-radius:99px;background:#f6b7c8}
+  #lineMe{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--ink);transition:left .6s cubic-bezier(.2,.9,.3,1) .5s}
+  #lineLab{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:6px}
+  #lineTxt{color:var(--ink);font-weight:700}
+  #mute{position:absolute;left:10px;top:72px;z-index:5;width:36px;height:36px;border-radius:50%;border:0;background:#fffc;box-shadow:0 2px 6px #0002;font-size:17px;line-height:1;padding:0}
+  #mute.off{opacity:.5;text-decoration:line-through}
+  #memo{position:absolute;left:54px;right:10px;top:70px;z-index:4;display:none;font-size:12px;line-height:1.5;padding:6px 10px;border-radius:12px;background:#fffaf8e6;box-shadow:0 2px 6px #0001;color:var(--sub)}
+  #app.out #mute{top:4px}
+  /* 到着した時、いちばん大事な人のひとことを、鏡の顔のとなりに出す */
+  #bub{position:absolute;left:192px;right:12px;top:66px;display:none;background:#fff;border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.55;box-shadow:0 4px 14px #0003;opacity:0;transform:scale(.8);transform-origin:left center}
+  #bub::before{content:"";position:absolute;left:-9px;top:26px;border:9px solid transparent;border-right-color:#fff;border-left:0}
+  #bub b{display:block;font-size:11px;color:var(--sub);margin-bottom:2px}
+  #app.out #bub{display:block;animation:pop .3s cubic-bezier(.2,1.4,.4,1) .7s forwards}
+  @keyframes pop{to{opacity:1;transform:none}}
+  /* 6場面の成績 */
+  #sSum{max-height:92%}
+  #sumTxt small{color:var(--sub)}
+  #sumGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:14px 0 4px}
+  .cell{text-align:center;font-size:11px;color:var(--sub);position:relative;opacity:0;transform:translateY(10px);animation:up .35s ease-out forwards}
+  .cell canvas{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0002;display:block;margin-bottom:4px;background:#fbd7e3}
+  .cell i{position:absolute;right:0;top:-6px;font-style:normal;font-size:26px;line-height:1;font-weight:700;color:var(--pink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+  .cell i.out{color:#7b7486}
+  #mOk{position:absolute;top:0;bottom:0;display:none;box-sizing:border-box;border:2px solid var(--ink);border-radius:99px;opacity:.6}
+  #askEv{display:none;background:#fff1cf;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5}
+  #askEv b{display:block;font-size:11px;color:#a8741a}
+  #askEv small{color:var(--sub)}
+  #tip{margin-top:8px;font-size:12px;color:var(--sub);line-height:1.6}
+  #bub{padding-left:50px;min-height:54px}
+  #bubFace{position:absolute;left:10px;top:10px;font-style:normal;font-size:30px;line-height:1}
+  .say b i{font-style:normal;margin-right:3px}
+  /* コスメをのせる時の、パフ・ブラシと、きらめき */
+  .tool,.spark{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
+  /* 道具は「当たる所」を原点にして、頭(::before)と柄(::after)で作る */
+  .tool{width:0;height:0;filter:drop-shadow(0 2px 3px #0003)}
+  .tool::before,.tool::after{content:"";position:absolute;box-sizing:border-box}
+  .tool.sponge::before{left:-19px;top:-22px;width:38px;height:44px;border-radius:50% 50% 46% 46%/62% 62% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff3ea,#f3cdb8)}
+  .tool.bigbrush::before{left:-16px;top:-14px;width:32px;height:30px;border-radius:50% 50% 35% 35%;background:radial-gradient(circle at 40% 30%,#fbe3da,#d9a48f)}
+  .tool.bigbrush::after{left:-5px;top:14px;width:10px;height:56px;border-radius:3px 3px 5px 5px;background:linear-gradient(#c9c9d2 0 22%,#6b3f50 22%)}
+  .tool.smallbrush::before{left:-6px;top:-6px;width:12px;height:18px;border-radius:50% 50% 30% 30%;background:#d9a48f}
+  .tool.smallbrush::after{left:-3px;top:11px;width:6px;height:52px;border-radius:2px 2px 3px 3px;background:linear-gradient(#c9c9d2 0 20%,#6b3f50 20%)}
+  .tool.pencil::before{left:-4px;top:-2px;width:0;height:0;border:4px solid transparent;border-top:0;border-bottom:12px solid #7a5546}
+  .tool.pencil::after{left:-4px;top:10px;width:8px;height:60px;border-radius:0 0 3px 3px;background:#3d2b2b}
+  .tool.tip::before{left:-6px;top:-6px;width:12px;height:17px;border-radius:50%;background:#fff;border:1px solid #e3b6c4}
+  .tool.tip::after{left:-2px;top:10px;width:4px;height:50px;border-radius:2px;background:#b8b8c4}
+  .tool.lipstick::before{left:-7px;top:-4px;width:14px;height:20px;border-radius:9px 3px 0 0;background:var(--c,#ee8fa0)}
+  .tool.lipstick::after{left:-9px;top:16px;width:18px;height:34px;border-radius:2px 2px 4px 4px;background:linear-gradient(#e8c98a 0 30%,#3d2b2b 30%)}
+  .tool.wand::before{left:-5px;top:-4px;width:10px;height:26px;border-radius:5px;background:repeating-linear-gradient(#3d2b2b 0 2px,#7a5546 2px 4px)}
+  .tool.wand::after{left:-2px;top:22px;width:4px;height:44px;border-radius:2px;background:#3d2b2b}
+  .tool.curler::before{left:-20px;top:-5px;width:40px;height:14px;border:4px solid #a9abb8;border-bottom:0;border-radius:20px 20px 0 0/14px 14px 0 0}
+  .tool.curler::after{left:-3px;top:7px;width:6px;height:44px;border-radius:3px;background:#a9abb8}
+  .spark{color:#fff;font-size:16px;line-height:1;margin:-8px 0 0 -8px;text-shadow:0 0 6px #f47fa6,0 0 2px #f47fa6}
+  /* 場面えらび */
+  #sSel{max-height:88%}
+  .srow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-top:8px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:16px;text-align:left}
+  .srow i{font-style:normal;font-size:24px;line-height:1;font-weight:700;color:var(--pink);width:28px;text-align:center}
+  .srow i.out,.srow i.no{color:#b9aeb4}
+  .srow small{margin-left:auto;color:var(--sub);font-size:12px}
+  #sumNote{font-size:12px;color:var(--sub);min-height:0;margin:8px 0 0}
+  .confetti{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 1.6s ease-in forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;transition-duration:.01s!important} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bg"></div>
+  <div id="fw"><canvas id="c" width="1024" height="1536"></canvas></div>
+
+  <button id="mute" aria-label="音のオン・オフ">♪</button>
+
+  <div id="hud">
+    <div class="col"><div id="sname"></div><div id="meter"><i></i><u id="mOk"></u></div><div id="mlab">華やかさ</div></div>
+    <div id="time">出発まで<b>0</b>分</div>
+    <button id="go">出かける</button>
+  </div>
+
+  <div id="memo"></div>
+  <div id="bub"><i id="bubFace"></i><b id="bubWho"></b><span id="bubTxt"></span></div>
+
+  <div id="panel">
+    <div id="info"></div>
+    <div id="opts"></div>
+    <div id="cats"></div>
+  </div>
+
+  <div class="sheet" id="sTitle">
+    <span class="tag">TPOメイクゲーム</span>
+    <h1>そのメイクで行くの？</h1>
+    <p>行き先に合うメイクを、出発までに仕上げよう。<br>華やかにするほど良く見える。でも、<b>その場の線をこえるとアウト</b>。</p>
+    <button class="big" id="bStart">はじめる</button>
+    <div class="row"><button id="bSel">場面をえらぶ</button></div>
+  </div>
+
+  <div class="sheet" id="sAsk">
+    <span class="tag" id="askNo"></span>
+    <h2 id="askName"></h2>
+    <div class="ask" id="askText"></div>
+    <p id="askEv"></p>
+    <p id="askTime"></p>
+    <button class="big" id="bMake">メイクする</button>
+  </div>
+
+  <div class="sheet" id="sResult">
+    <p id="arrive"></p>
+    <div id="says"></div>
+    <div id="rank" class="late"><span class="mark"></span><div><span class="tag" id="resScene"></span><h2 id="resWord" style="margin:0"></h2></div></div>
+    <div id="line" class="late"><div id="lineBar"><i id="lineOk"></i><b id="lineMe"></b></div><div id="lineLab"><span>ひかえめ</span><span id="lineTxt"></span><span>盛りすぎ</span></div></div>
+    <div id="why" class="late"></div>
+    <div id="tip" class="late"></div>
+    <button class="big" id="bNext">つぎの場面へ</button>
+    <div class="row"><button id="bRetry">もう一度</button><button id="bSel2">場面一覧</button><button id="bShare">結果をポスト</button></div>
+  </div>
+
+  <div class="sheet" id="sSum">
+    <span class="tag">今回の成績</span>
+    <h2 id="sumWord"></h2>
+    <p id="sumTxt"></p>
+    <div id="sumGrid"></div>
+    <button class="big" id="bSumShare">成績をポスト</button>
+    <div class="row"><button id="bAgain">もう1周</button><button id="bSel3">場面一覧</button><button id="bImg">画像で保存</button></div>
+    <p id="sumNote"></p>
+  </div>
+
+  <div class="sheet" id="sSel">
+    <span class="tag">場面をえらぶ</span>
+    <p id="selTxt"></p>
+    <div id="selList"></div>
+  </div>
+</div>
+<script src="scenes.js?v=20261208"></script>
+<script src="audio.js?v=20261208"></script>
+<script>
+"use strict";
+/* ================= 絵: 顔の絵（face.png）の上にメイクを重ねる =================
+   位置はすべて絵のピクセル（1024×1536）。左右は m(x)=1024-x で反転して使う。 */
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const imgOpen = new Image(), imgClose = new Image();
+function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
+function blob(x,y,rx,ry,color,alpha,op,rot){
+  g.save(); g.globalCompositeOperation = op||"multiply"; g.translate(x,y); if(rot) g.rotate(rot); g.scale(rx,ry);
+  const gr = g.createRadialGradient(0,0,0,0,0,1);
+  gr.addColorStop(0,color); gr.addColorStop(0.5,hexA(color,0.7)); gr.addColorStop(1,hexA(color,0));
+  g.globalAlpha = alpha; g.fillStyle = gr; g.beginPath(); g.arc(0,0,1,0,7); g.fill(); g.restore();
+}
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+const SIDES = [x=>x, x=>1024-x];                         // 左目側（絵の左）と、その左右反転
+function bez(a,b,c,d,t){ const u=1-t; return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d; }
+
+// 顔の形（この中だけに肌のメイクを描く）
+// 絵から測った輪郭（左半分。上→あご）。右は反転して使う
+const FACE=[[440,361],[373,400],[347,415],[333,430],[326,445],[308,460],[296,475],[285,505],[275,520],[264,580],[261,640],[269,700],[277,730],[286,760],[296,790],[308,820],[326,850],[353,880],[392,910],[418,925],[446,940]];
+function faceClip(){ g.beginPath(); g.moveTo(512,357);
+  for(const p of FACE) g.lineTo(p[0]-1,p[1]); g.lineTo(512,963);
+  for(let i=FACE.length-1;i>=0;i--) g.lineTo(1025-FACE[i][0],FACE[i][1]); g.closePath(); }
+// 元の絵の「上のまつ毛の帯」の上ふち(T)と下ふち(B)。目じり→目頭。C が付くのは閉じた目
+const LT  = [[296,670],[314,628],[350,609],[380,607],[410,606],[428,620],[444,642]];
+const LB  = [[304,677],[326,645],[354,625],[381,619],[408,618],[426,628],[444,643]];
+const LTC = [[298,682],[330,696],[360,701],[376,701],[400,701],[424,692],[444,680]];
+const LBC = [[300,686],[330,703],[360,709],[376,709],[400,709],[424,699],[444,683]];
+function lidFwd(m,L,dy,first){ const o=dy||0; if(first) g.moveTo(m(L[0][0]),L[0][1]+o); else g.lineTo(m(L[0][0]),L[0][1]+o);
+  g.bezierCurveTo(m(L[1][0]),L[1][1]+o,m(L[2][0]),L[2][1]+o,m(L[3][0]),L[3][1]+o);
+  g.bezierCurveTo(m(L[4][0]),L[4][1]+o,m(L[5][0]),L[5][1]+o,m(L[6][0]),L[6][1]+o); }
+function lidBack(m,L,dy){ const o=dy||0; g.lineTo(m(L[6][0]),L[6][1]+o);
+  g.bezierCurveTo(m(L[5][0]),L[5][1]+o,m(L[4][0]),L[4][1]+o,m(L[3][0]),L[3][1]+o);
+  g.bezierCurveTo(m(L[2][0]),L[2][1]+o,m(L[1][0]),L[1][1]+o,m(L[0][0]),L[0][1]+o); }
+function lidPt(L,t){ if(t<0.5){ const u=t*2; return [bez(L[0][0],L[1][0],L[2][0],L[3][0],u),bez(L[0][1],L[1][1],L[2][1],L[3][1],u)]; }
+  const u=t*2-1; return [bez(L[3][0],L[4][0],L[5][0],L[6][0],u),bez(L[3][1],L[4][1],L[5][1],L[6][1],u)]; }
+// まぶたの形（まつ毛の線から上へ h。両はしは細い）を、ふちをぼかしてぬる
+function soft(m,L,h,blur,color,alpha){
+  g.save(); g.shadowColor=hexA(color,alpha); g.shadowBlur=blur; g.shadowOffsetX=3000; g.fillStyle="#000";
+  g.beginPath(); const N=28;
+  for(let i=0;i<=N;i++){ const p=lidPt(L,i/N); if(i) g.lineTo(m(p[0])-3000,p[1]+blur*1.7); else g.moveTo(m(p[0])-3000,p[1]+blur*1.7); }
+  for(let i=N;i>=0;i--){ const t=i/N, p=lidPt(L,t); g.lineTo(m(p[0])-3000,p[1]-h*Math.pow(Math.sin(Math.PI*(0.08+0.84*t)),0.6)); }
+  g.closePath(); g.fill(); g.restore();
+}
+// 点をつないだ形を、ふちをぼかしてぬる
+function softPoly(P,blur,color,alpha){
+  g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=hexA(color,alpha); g.shadowBlur=blur; g.shadowOffsetX=3000; g.fillStyle="#000";
+  g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0]-3000,p[1]):g.moveTo(p[0]-3000,p[1])); g.closePath(); g.fill(); g.restore();
+}
+// 先が細い、しなったまつ毛を1本
+function lash(m,x,y,dx,dy,w){ const cx=x+dx*0.2, cy=y+dy*0.72;
+  g.beginPath(); g.moveTo(m(x-w/2),y); g.quadraticCurveTo(m(cx-w*0.3),cy,m(x+dx),y+dy); g.quadraticCurveTo(m(cx+w*0.5),cy,m(x+w/2),y); g.closePath(); g.fill(); }
+function lipUp(){ g.beginPath(); g.moveTo(466,847); g.bezierCurveTo(484,841,499,837,506,839); g.quadraticCurveTo(512,843,518,839);
+  g.bezierCurveTo(525,837,540,841,558,847); g.quadraticCurveTo(512,854,466,847); g.closePath(); }
+function lipLow(){ g.beginPath(); g.moveTo(470,848); g.quadraticCurveTo(512,855,554,848); g.bezierCurveTo(544,876,480,876,470,848); g.closePath(); }
+
+function draw(L, blink){
+  g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation="source-over"; g.globalAlpha=1; g.lineCap="round"; g.lineJoin="round";
+  g.drawImage(blink?imgClose:imgOpen,0,0,1024,1536);
+
+  g.save(); faceClip(); g.clip();
+  // --- 素肌のむら（下地・ファンデーション・コンシーラーでかくれる）---
+  const cover = L.base ? 0.15 : 1, under = L.conceal ? 0 : (L.base?0.45:1);
+  blob(296,792,58,40,"#f29a8c",0.42*cover); blob(722,786,52,38,"#f29a8c",0.36*cover);                 // ほおの外側の赤み
+    blob(376,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1)); blob(648,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1));                  // クマ
+  if(!L.conceal){ blob(640,892,6,6,"#e0584e",L.base?0.5:0.95); blob(426,470,5,5,"#e0584e",L.base?0.4:0.8); }  // ニキビあと
+  if(!L.powder){ blob(512,455,120,34,"#ffffff",L.base?0.3:0.6,"screen"); blob(512,762,12,16,"#ffffff",L.base?0.35:0.65,"screen"); } // テカリ
+  if(L.base) blob(512,680,330,400,"#fff3ea",0.16,"screen");
+  // --- 凹凸（ノーズシャドウ・シェーディング・涙袋・ハイライト）---
+  const SH="#d6ae98";
+  if(L.nose) for(const m of SIDES){ const r=m(0)===0?-0.2:0.2;   // 眉頭の下のくぼみ→鼻の横へ、すっと
+    blob(m(471),598,18,30,SH,0.1*L.nose,"multiply",r);                                                            // 眉頭の下のくぼみ
+    softPoly([[m(474),596],[m(484),640],[m(490),700],[m(491),748],[m(484),780],[m(494),788],[m(501),750],[m(500),700],[m(496),640],[m(488),596]],12,SH,0.2*L.nose);  // くぼみから小鼻の横まで、ひとつながり
+    if(m(0)===0) blob(512,798,18,5,SH,0.14*L.nose); }                                                              // 鼻の下の影
+  if(L.shade) for(const m of SIDES){ const r=m(0)===0?-0.42:0.42; // 耳の下→あごへ、フェイスラインに沿って
+    for(let i=11;i<FACE.length;i++){ const p=FACE[i]; blob(m(p[0]-4),p[1]+3,34,34,SH,0.2*L.shade); } }           // 輪郭の線の上に丸をならべて、顔の形どおりに
+  if(L.namida) for(const m of SIDES){                             // 涙袋: 上に明るい色、下に細い影
+    blob(m(382),728,36,6.5,"#e6bfa9",0.46*L.namida); blob(m(382),733,22,2,"#d9ab95",0.16*L.namida);   // 下まぶたのすぐ下に、肌になじむ、トーンを落とした色
+    g.save(); g.globalCompositeOperation="screen"; g.fillStyle="#fff8ea";                            // 細かいラメで、目に光を入れる
+    for(const q of [[364,725,1.0],[377,730,1.5],[390,727,0.8],[399,731,1.2],[371,732,0.7]]){ g.globalAlpha=0.9*Math.min(1,L.namida); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,7); g.fill(); }
+    g.restore(); }
+  if(L.hi){ const a=L.hi;
+    blob(512,612,7,22,"#ffffff",0.5*a,"screen"); blob(512,712,5.5,44,"#ffffff",0.55*a,"screen");      // 鼻のつけ根・鼻すじ
+    for(const m of SIDES){ blob(m(455),656,7,5,"#ffffff",0.55*a,"screen");                              // 目頭
+      blob(m(334),744,48,15,"#ffffff",0.5*a,"screen",m(0)===0?0.25:-0.25); }                           // ほおの高い所
+    blob(512,833,9,3,"#ffffff",0.6*a,"screen"); blob(512,926,18,10,"#ffffff",0.35*a,"screen");         // くちびるの山・あご先
+  }
+  if(L.glow){ blob(322,738,52,17,"#ffffff",0.7,"screen",0.3); blob(702,738,52,17,"#ffffff",0.7,"screen",-0.3); blob(512,700,7,46,"#ffffff",0.55,"screen"); }
+
+  // --- チーク（ほおの中央に丸く）---
+  if(L.cheek){ blob(336,776,82,56,L.cheek[0],L.cheek[1]); blob(688,776,82,56,L.cheek[0],L.cheek[1]); }
+
+  // --- アイシャドウ・ラメ（まぶたの丸みに沿って、上へ向かってうすくなる）---
+  const T = blink ? LTC : LT;
+  for(const m of SIDES){
+    if(L.shadow){
+      g.save(); g.beginPath();                                   // まつ毛の帯より上だけにぬる（はしは遠くに置いて、切れ目を見せない）
+      g.moveTo(m(200),blink?690:700); lidFwd(m,T,5,false); g.lineTo(m(500),blink?676:650); g.lineTo(m(500),520); g.lineTo(m(200),520); g.closePath(); g.clip();
+      g.globalCompositeOperation="multiply";
+      soft(m,T,blink?50:25,blink?12:8,L.shadow[0],0.75);          // まぶた全体に、うすい色
+      soft(m,T,blink?20:10,blink?7:4.5,L.shadow[1],0.6);          // まつ毛のきわに、こい色
+      g.restore();
+      if(!blink) blob(m(318),702,20,7,L.shadow[1],0.35,"multiply",m(0)===0?0.5:-0.5);   // 下まぶたの目じり側
+    }
+    if(L.glitter){
+      seed = 7; const n = L.glitterMany?46:18;
+      g.fillStyle=L.glitter;
+      for(let i=0;i<n;i++){
+        const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.14, q=big?2.6+rnd()*1.2:0.7+rnd()*0.9;
+        g.globalAlpha=0.65+rnd()*0.35; g.beginPath();
+        if(big){ g.moveTo(px,py-q*2); g.lineTo(px+q*0.4,py-q*0.4); g.lineTo(px+q*2,py); g.lineTo(px+q*0.4,py+q*0.4); g.lineTo(px,py+q*2); g.lineTo(px-q*0.4,py+q*0.4); g.lineTo(px-q*2,py); g.lineTo(px-q*0.4,py-q*0.4); }
+        else g.arc(px,py,q,0,7);
+        g.fill();
+      }
+      g.globalAlpha=1;
+    }
+  }
+
+  // --- 眉（パウダーでふんわり足す）---
+  if(L.brow) for(const m of SIDES){
+    const k=L.browThick||1, th=11*k;
+    g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=L.brow; g.shadowBlur=7; g.fillStyle=hexA(L.brow,L.browA||0.6);
+    if(L.browArch){                                              // 眉山のある、ふんわり太めの眉
+      g.beginPath(); g.moveTo(m(285),575); g.quadraticCurveTo(m(306),548,m(338),532); g.quadraticCurveTo(m(396),529,m(452),538);
+      g.quadraticCurveTo(m(460),548,m(456),560); g.quadraticCurveTo(m(396),552,m(342),552); g.quadraticCurveTo(m(312),560,m(285),575); g.closePath(); g.fill(); g.restore(); continue; }
+    g.beginPath(); g.moveTo(m(288),573); g.bezierCurveTo(m(325),548-th*0.2,m(380),540-th,m(452),546-th*0.6);
+    g.lineTo(m(458),548+th*0.5); g.bezierCurveTo(m(390),550+th*0.5,m(335),560+th*0.3,m(288),573); g.closePath(); g.fill(); g.restore();
+  }
+
+  // --- くちびる ---
+  if(L.lip){
+    g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=L.lip[0]; g.shadowBlur=3; g.globalAlpha=L.lip[1]; g.fillStyle=L.lip[0];
+    lipUp(); g.fill(); lipLow(); g.fill(); g.restore();
+    blob(512,852,28,6,L.lip[0],0.3);                              // 内側をこく
+    g.strokeStyle="rgba(120,45,60,.75)"; g.lineWidth=2.6;
+    g.beginPath(); g.moveTo(464,845); g.quadraticCurveTo(488,852,508,851); g.moveTo(516,851); g.quadraticCurveTo(536,852,560,845); g.stroke();
+    g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(506,862,4,1.6,0,0,7); g.ellipse(522,861.5,3.4,1.5,0,0,7); g.fill();
+  }
+  if(L.gloss){ blob(512,862,22,5,"#ffffff",0.75*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",0.6*L.gloss,"screen"); }
+  g.restore();
+
+  // --- 涙や汗で、目もとがにじんだ時（結果の画面だけ）---
+  if(L.smudge && !blink) for(const m of SIDES){ blob(m(376),722,48,9,"#5c4034",0.3); blob(m(326),706,18,9,"#5c4034",0.32,"multiply",m(0)===0?0.6:-0.6); }
+
+  // --- カラコン（ひとみに色を重ねる。明るさはそのままなので、光の点と黒目は残る）---
+  if(L.lens && !blink) for(const m of SIDES){
+    const col=L.lens[0], a=L.lens[1], r=L.lens[2], rim=L.lens[3], rw=L.lens[4], cx=m(385), cy=668, rx=45*r, ry=54*r;   // ひとみは、たてに長いだ円
+    g.save(); g.beginPath(); lidFwd(m,LB,1,true); g.lineTo(m(470),722); g.lineTo(m(280),722); g.closePath(); g.clip();   // 上のまつ毛の帯より下だけ
+    g.globalCompositeOperation="color"; g.fillStyle=hexA(col,a); g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,7); g.fill();
+    g.globalCompositeOperation="multiply"; g.strokeStyle=hexA("#3a2a26",rim); g.lineWidth=rw; g.shadowColor=hexA("#3a2a26",rim); g.shadowBlur=3;
+    g.beginPath(); g.ellipse(cx,cy,rx-rw/2,ry-rw/2,0,0,7); g.stroke(); g.restore();                                                      // フチ
+  }
+
+  // --- アイライナー・マスカラ（元の絵のまつ毛を、太く・こく・長くする）---
+  const B = blink ? LBC : LB, INK = "#5c4034", LASH = "#4a3228";
+  for(const m of SIDES){
+    const ln=L.liner||0, mk=L.mascara||0;
+    if(ln){                                                       // まつ毛の帯そのものを太らせる。両はしは細く
+      const d = 0.6+2.6*ln;
+      g.save(); g.globalCompositeOperation="multiply";            // 乗算で重ねる（元の絵のまつ毛の線が消えない）
+      g.fillStyle=hexA(INK,0.88);
+      g.beginPath();
+      const wing = L.wing && !blink;                               // はね上げ: 下まぶたの線をそのままのばした向きへ、細くぬく
+      if(wing){ g.moveTo(m(275),664); g.quadraticCurveTo(m(286),664,m(T[0][0]),T[0][1]-d); }
+      else g.moveTo(m(T[0][0]-3-ln*3),T[0][1]+(blink?-1:5));
+      lidFwd(m,T,-d,false); lidBack(m,B,0); if(wing) g.quadraticCurveTo(m(291),676,m(275),664); g.closePath(); g.fill(); g.restore();
+    }
+    if(mk || L.curl){                                             // まつ毛。ナチュラル=細い1本ずつ／ボリューム=2本の先が合わさった束。ビューラーで上向きになる。色はアイラインと同じ
+      g.save(); g.globalCompositeOperation="multiply"; g.fillStyle=hexA(INK,mk?0.88:0.5);
+      const vol=!!L.lashVol, up=L.curl?1:0.55, n = mk ? (vol?14:13) : 10;
+      for(let i=0;i<n;i++){
+        const t=0.02+0.84*i/(n-1), p=lidPt(T,t), prof=0.55+0.45*Math.sin(Math.PI*Math.min(1,(1-t)*1.08));
+        const len=(mk?(vol?30:25):13)*prof*(i%2?0.72:1)*(L.curl?1:0.9), out=(0.5-t)*1.5+(L.curl?0:0.25), w=mk?(vol?4.1:2.3):1.6;
+        const y0 = blink ? p[1]+5 : lidPt(B,t)[1]-1.5;
+        const dx = blink ? -len*out*0.7 : -len*out, dy = blink ? len*0.75 : -len*Math.max(0.42,1-Math.abs(out)*0.42)*up;
+        lash(m,p[0],y0,dx,dy,w); if(vol) lash(m,p[0]+5,y0,dx-5,dy,w*0.75);
+      }
+      if(mk && !blink) for(const q of [[318,697],[330,708],[344,716],[360,721],[378,723]])   // 下のまつ毛も、細く短く
+        lash(m,q[0],q[1],-4+(q[0]-318)*0.07,(vol?9:5.5),1.6);
+      g.restore();
+    }
+  }
+}
+/* ================= ゲーム ================= */
+const $ = id => document.getElementById(id);
+const app = $("app");
+const SHARE_URL = "https://gunhana.com/make-tpo/";
+let sceneNo = 0, sel = {}, curCat = 0, ready = 0, playing = false, lastRank = null, resTimer = 0, extra = {}, results = {}, ev = null;
+let round = [0], rpos = 0;                                         // 1周 = 場面3つ。round は場面の番号のならび、rpos は今いる位置
+const ROUND = 3;
+const scene = () => SCENES[sceneNo];
+const limit = () => scene().time + ((ev&&ev.dt)||0);               // 出発までの時間（ハプニングでのびちぢみする）
+// 場面ごとの最高評価と、「一度遊んだ」しるしを、このブラウザに残す
+const ORDER = ["out","weak","ok","best"];
+let store = { best:{}, seen:{} };
+try{ const j=JSON.parse(localStorage.getItem("make-tpo-save")||"null"); if(j&&j.best&&j.seen) store=j; }catch(e){}
+function save(){ try{ localStorage.setItem("make-tpo-save",JSON.stringify(store)); }catch(e){} }
+// 1周の場面を決める。まだ◎を取っていない場面を先に出す。いちばん最初の1周は、出勤から始める
+function newRound(){
+  const first=!Object.keys(store.seen).length, idx=SCENES.map((s,i)=>i).sort(()=>Math.random()-0.5).sort((a,b)=>(store.best[SCENES[a].key]==="best")-(store.best[SCENES[b].key]==="best"));
+  round = first ? [0].concat(idx.filter(i=>i!==0).slice(0,ROUND-1)) : idx.slice(0,ROUND);
+  rpos=0; sceneNo=round[0]; results={}; openAsk();
+}
+const lastInRound = () => rpos>=round.length-1;
+// ハプニング: はじめての場面には出さない。2回目からは、4回に3回くらい何かが起きる
+function pickEvent(){ const s=scene(); if(!store.seen[s.key] || Math.random()<0.25) return null;
+  const c=EVENTS.filter(e=>!(e.skip&&e.skip(s))); return c[Math.floor(Math.random()*c.length)]||null; }
+
+// えらんだコスメ → 絵に渡す形・華やかさ・使った時間
+function look(){ const L={}; for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o) Object.assign(L,o.look); } return Object.assign(L,(ev&&ev.look)||{},extra); }
+function hana(){ let h=0; for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o) h+=o.hana; } return h; }
+function used(){ let t=0; for(const it of ITEMS) if(sel[it.key]!=null) t+=it.min; return t; }
+function tags(){ const s=new Set(); for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o&&o.tags) o.tags.forEach(t=>s.add(t)); } return s; }
+function redraw(blink){ if(ready>=2) draw(look(), !!blink); }
+
+// ---- 音 ----
+// 効果音は audio.js（Kenney、CC0）。コスメをのせる音と結果のジングルは、ブラウザの音源で鳴らす。BGM は bgm.mp3（Zane Little Music、CC0）
+let ac=null, master=null, bgm=null, muted=false; const bufs={};
+try{ muted=localStorage.getItem("make-tpo-mute")==="1"; }catch(e){}
+function auInit(){ if(ac) return; try{ ac=new (window.AudioContext||window.webkitAudioContext)(); master=ac.createGain(); master.gain.value=muted?0:1; master.connect(ac.destination);
+  if(window.SOUNDS) for(const k in SOUNDS){ const bin=atob(SOUNDS[k]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); ac.decodeAudioData(u.buffer,b=>{bufs[k]=b;},()=>{}); } }catch(e){ ac=null; } }
+function beep(f,d,type,vol,when){ auInit(); if(!ac) return; try{ const t=ac.currentTime+(when||0), o=ac.createOscillator(), v=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(f,t); v.gain.setValueAtTime(vol||0.12,t); v.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(v); v.connect(master); o.start(t); o.stop(t+d); }catch(e){} }
+function play(k,vol,alt){ auInit(); if(!ac) return; const b=bufs[k]; if(!b){ if(alt) alt(); return; }   // まだ読みこめていない時は、代わりの音
+  try{ const s=ac.createBufferSource(), v=ac.createGain(); s.buffer=b; v.gain.value=vol; s.connect(v); v.connect(master); s.start(); }catch(e){} }
+// コスメをのせた時の、やわらかい「ぽふ」という音（高さがすっと下がる、短い音）
+function puff(){ auInit(); if(!ac) return; try{ const t=ac.currentTime, o=ac.createOscillator(), v=ac.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(330,t+.09); v.gain.setValueAtTime(0.0001,t); v.gain.exponentialRampToValueAtTime(0.2,t+.012); v.gain.exponentialRampToValueAtTime(0.001,t+.13);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t+.14); }catch(e){} }
+const SE = { btn:()=>play("btn",.6,()=>beep(880,.09,"triangle",.14)), on:puff,
+  off:()=>play("off",.45,()=>beep(520,.08,"triangle",.1)), ng:()=>play("ng",.4,()=>beep(160,.18,"square",.07)), arrive:()=>play("arrive",.5),
+  best:()=>[784,988,1175,1568].forEach((f,i)=>beep(f,.22,"triangle",.14,i*.09)), ok:()=>[784,988].forEach((f,i)=>beep(f,.2,"triangle",.12,i*.1)),
+  out:()=>[330,262,196].forEach((f,i)=>beep(f,.28,"sawtooth",.07,i*.14)) };
+function bgmStart(){ try{ if(!bgm){ bgm=new Audio("bgm.mp3"); bgm.loop=true; } bgm.muted=muted; bgm.volume=scene().quiet?0.07:0.28; const p=bgm.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+function setMute(v){ muted=v; if(master) master.gain.value=muted?0:1; if(bgm) bgm.muted=muted; $("mute").classList.toggle("off",muted); try{ localStorage.setItem("make-tpo-mute",muted?"1":"0"); }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(!bgm) return; if(document.hidden) bgm.pause(); else bgmStart(); });
+addEventListener("pagehide",()=>{ if(bgm) bgm.pause(); });
+
+// ---- 画面の出し入れ ----
+function show(id){ for(const s of document.querySelectorAll(".sheet")) s.classList.toggle("show", s.id===id); }
+function setPlay(on){ playing=on; $("hud").style.display=on?"flex":"none"; $("panel").style.display=on?"flex":"none"; $("memo").style.display=on?"block":"none"; }
+
+function openAsk(keep){
+  clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove();   // 結果の音と紙ふぶきを、次の画面に持ちこまない
+  const s=scene(); if(!keep) ev=pickEvent(); setPlay(false); app.classList.remove("out"); sel={}; extra={}; curCat=0; redraw(); app.style.background=s.bg;
+  $("askNo").textContent=round.length>1?`${rpos+1} / ${round.length}`:"えらんだ場面"; $("askName").textContent=s.name; $("askText").textContent="「"+s.ask+"」";
+  $("askEv").style.display=ev?"block":"none"; if(ev) $("askEv").innerHTML=`<b>今日のハプニング</b>${ev.name}<br><small>${ev.note}</small>`;
+  $("askTime").innerHTML=`出発まで <b>${limit()}分</b>。全部は塗れないので、何をあきらめるかも考えよう。`;
+  if(bgm) bgmStart();                                             // 場面に合わせて、BGMの大きさを変える（お葬式は小さく）
+  show("sAsk");
+}
+function startMake(){ show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); }
+
+// ---- コスメえらび ----
+function buildCats(){
+  const box=$("cats"); box.innerHTML="";
+  ITEMS.forEach((it,i)=>{ const b=document.createElement("button"); b.className="cat"; b.textContent=it.name; b.onclick=()=>{ curCat=i; refresh(); }; box.appendChild(b); });
+}
+function refresh(){
+  const s=scene(), it=ITEMS[curCat], left=limit()-used();
+  [...$("cats").children].forEach((b,i)=>{ b.classList.toggle("sel",i===curCat); b.classList.toggle("done",sel[ITEMS[i].key]!=null); });
+  const cb=$("cats").children[curCat]; if(cb&&cb.scrollIntoView) cb.scrollIntoView({behavior:"smooth",inline:"nearest",block:"nearest"});
+  $("info").textContent=`${it.name}（${it.min}分）… ${it.info}`;
+  const box=$("opts"); box.innerHTML="";
+  const mk=(label,idx,o)=>{ const b=document.createElement("button"); b.className="opt"+((sel[it.key]==null?-1:sel[it.key])===idx?" on":"");
+    if(o&&o.sw){ const w=document.createElement("span"); w.className="sw"; w.style.background=o.sw; b.appendChild(w); }
+    b.appendChild(document.createTextNode(label)); b.onclick=()=>pick(it,idx); box.appendChild(b); };
+  mk("なし",-1); it.opts.forEach((o,i)=>mk(o.name,i,o));
+  $("sname").textContent=s.name; $("time").querySelector("b").textContent=left; $("time").classList.toggle("low",left<=2);
+  $("meter").firstElementChild.style.width=Math.min(100,hana()/16*100)+"%";
+  const mo=$("mOk"), known=!!store.seen[s.key];                   // 一度遊んだ場面は、「ちょうどいい幅」をわくで見せる
+  mo.style.display=known?"block":"none"; mo.style.left=(s.good/16*100)+"%"; mo.style.width=((Math.min(16,s.max)-s.good)/16*100)+"%";
+  $("mlab").textContent=known?"華やかさ（わくの中が、ちょうどいい）":"華やかさ";
+}
+// コスメをのせた所を、その用品の道具（スポンジ・ブラシ・ペンシル・口紅など）がなでて、小さく光る
+function stroke(it,opt){
+  const f=FX[it.key]; if(!f || (window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches) || !app.animate) return;
+  const cr=cv.getBoundingClientRect(), ar=app.getBoundingClientRect(), k=cr.width/1024, P=(x,y)=>[cr.left-ar.left+x*k, cr.top-ar.top+y*k];
+  const rot=(f.tool==="sponge"||f.tool==="curler")?0:-32, D=f.segs.length>1?300:420;
+  f.segs.forEach((g4,n)=>{ const a=P(g4[0],g4[1]), b=P(g4[2],g4[3]), T=(p,r,s)=>`translate(${p[0]}px,${p[1]}px) rotate(${r}deg) scale(${s})`;
+    if(f.tool!=="none"){ const d=document.createElement("div"); d.className="tool "+f.tool; if(opt&&opt.sw) d.style.setProperty("--c",opt.sw); app.appendChild(d);
+      d.animate([{transform:T(a,rot,.6),opacity:0},{transform:T(a,rot,1),opacity:1,offset:.18},{transform:T(b,rot+8,1),opacity:1,offset:.8},{transform:T(b,rot+8,.8),opacity:0}],{duration:D,delay:n*D*0.85,easing:"ease-in-out",fill:"backwards"}).onfinish=()=>d.remove(); }
+    for(let i=0;i<3;i++){ const u=0.15+0.7*i/2, x=a[0]+(b[0]-a[0])*u+(Math.random()*12-6), y=a[1]+(b[1]-a[1])*u+(Math.random()*12-6), s=document.createElement("div");
+      s.className="spark"; s.textContent="✦"; app.appendChild(s);
+      s.animate([{transform:`translate(${x}px,${y}px) scale(0)`,opacity:0},{transform:`translate(${x}px,${y}px) scale(1.2)`,opacity:1,offset:.4},{transform:`translate(${x}px,${y-10}px) scale(.4)`,opacity:0}],{duration:480,delay:n*D*0.85+110+i*70,fill:"backwards"}).onfinish=()=>s.remove(); } });
+}
+function pick(it,idx){
+  const had=sel[it.key]!=null;
+  if(idx<0){ if(had){ delete sel[it.key]; SE.off(); } }
+  else { if(!had && limit()-used()<it.min){ SE.ng(); const t=$("time"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); return; }
+    sel[it.key]=idx; SE.on(); stroke(it,it.opts[idx]); const c=$("c"); c.classList.remove("pon"); void c.offsetWidth; c.classList.add("pon"); }
+  redraw(); refresh();
+}
+
+// ---- 判定 ----
+function judge(){
+  const s=scene(), tg=tags(), h=hana(), good=[], bad=[]; let rank, smudge=false;
+  const hit=s.ng.filter(n=>tg.has(n.tag));
+  if(sel.base==null) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
+  hit.forEach(n=>bad.push(n.why));
+  if(ev&&ev.must&&sel[ev.must.key]==null) bad.push(ev.must.why);     // ハプニング: これをしないとアウト
+  if(h>s.max) bad.push("全体に盛りすぎて、この場には華やかすぎた");
+  if(bad.length) rank="out";
+  else {
+    rank = h>=s.good ? "best" : (h>=s.good*0.6 ? "ok" : "weak");
+    const drop=()=>{ if(rank==="best") rank="ok"; };
+    if(sel.conceal==null){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
+    if(sel.brow==null){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
+    if(sel.lip==null && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
+    s.need.concat(ev&&ev.need?[ev.need]:[]).forEach(n=>{ if(!tg.has(n.tag)){ bad.push(n.why); drop(); } });
+    const wet=s.wet||(ev&&ev.wet);
+    if(wet && (sel.mascara!=null || sel.liner!=null)){          // 涙・汗の出る場面: マスカラやアイラインは、落ちにくいタイプでないと、にじむ
+      if(sel.wp==null){ bad.push(wet.bad); drop(); smudge=true; } else good.push(wet.good); }
+    (s.soft||[]).forEach(n=>{ if(tg.has(n.tag)){ bad.push(n.why); drop(); } });
+    if(tg.has("puffy") && !s.noPuffy){ bad.push("ピンクのまぶたが、少しはれぼったく見えた"); drop(); }
+    if(h<s.good){                                                 // 華やかさが足りない時は、何を足せたかも言う
+      const can=ITEMS.filter(it=>sel[it.key]==null && it.key!=="lens" && it.opts[0].hana>0 && !(it.opts[0].tags||[]).some(t=>s.ng.some(n=>n.tag===t))).slice(0,3).map(it=>it.name);
+      bad.push((s.quiet ? (rank==="weak"?"顔のととのえ方が、だいぶ足りない":"顔のととのえ方が、あと少し足りない") : (rank==="weak"?"華やかさが、だいぶ足りない":"華やかさが、あと少し足りない"))+(can.length?"（"+can.join("・")+" などを足せた）":"（色や濃さを一段上げられた）"));
+    }
+    s.plus.forEach(p=>{ if(tg.has(p.tag)) good.push(p.why); });
+    if(sel.curl!=null && sel.mascara!=null) good.push("ビューラーで上げてからマスカラをぬったので、目がぱっちり");
+    if(rank==="best") good.unshift(s.quiet?"この場にちょうどいい、ひかえめなメイク":"この場にちょうどいい華やかさ");
+  }
+  return {rank,good,bad,h,smudge};
+}
+function goOut(){
+  const s=scene(), r=judge(), R=RANKS[r.rank]; lastRank=r.rank; setPlay(false);
+  extra = r.smudge ? {smudge:1} : {}; redraw();
+  const th=document.createElement("canvas"); th.width=th.height=300; th.getContext("2d").drawImage(cv,212,350,600,600,0,0,300,300);   // 成績のまとめ用に、この時の顔を小さく取っておく
+  results[sceneNo]={rank:r.rank,th};
+  store.seen[s.key]=1; if(ORDER.indexOf(r.rank)>ORDER.indexOf(store.best[s.key]||"")) store.best[s.key]=r.rank; save();
+  $("bubFace").textContent=FACES[s.people[0].who]||"🙂"; $("bubWho").textContent=s.people[0].who; $("bubTxt").textContent=s.people[0][r.rank];
+  const tips=TIPS[s.key]||[]; $("tip").textContent=tips.length?"ひとことメモ: "+tips[Math.floor(Math.random()*tips.length)]:"";
+  $("bg").style.backgroundImage=`url(${s.img})`; app.classList.add("out"); SE.arrive(); $("arrive").textContent=s.arrive;
+  for(const e of document.querySelectorAll(".late")){ e.style.animation="none"; void e.offsetWidth; e.style.animation=""; }
+  $("rank").className="late "+r.rank; const m=$("rank").querySelector(".mark"); m.textContent=R.mark; m.style.animation="none"; void m.offsetWidth; m.style.animation="";
+  $("resScene").textContent=s.name; $("resWord").textContent=R.word;
+  const says=$("says"); says.innerHTML="";
+  s.people.slice(1).forEach((p,i)=>{ const d=document.createElement("div"); d.className="say"; d.style.animationDelay=(1.2+i*0.5)+"s";
+    const b=document.createElement("b"), f=document.createElement("i"); f.textContent=FACES[p.who]||"🙂"; b.appendChild(f); b.appendChild(document.createTextNode(p.who)); const sp=document.createElement("span"); sp.textContent=p[r.rank]; d.appendChild(b); d.appendChild(sp); says.appendChild(d); });
+  const why=$("why"); why.innerHTML="";
+  r.good.forEach(t=>{ const d=document.createElement("div"); d.className="g"; d.textContent=t; why.appendChild(d); });
+  r.bad.forEach(t=>{ const d=document.createElement("div"); d.className="b"; d.textContent=t; why.appendChild(d); });
+  why.style.display=(r.good.length+r.bad.length)?"block":"none";
+  // この場の「ちょうどいい幅」と、自分の位置を見せる
+  const span=Math.max(16,s.max*1.5), pc=v=>Math.min(100,v/span*100)+"%";
+  $("lineOk").style.left=pc(s.good); $("lineOk").style.width=(Math.min(100,s.max/span*100)-s.good/span*100)+"%";
+  const me=$("lineMe"); me.style.left="0%"; void me.offsetWidth; me.style.left=pc(r.h);
+  $("lineTxt").textContent = r.h>s.max ? "線をこえた" : (r.h>=s.good ? "ちょうどいい幅の中" : "ピンクの幅まで、あと少し");
+  $("bNext").textContent=!lastInRound()?"つぎの場面へ":(round.length>1?"今回の成績を見る":"場面一覧へ");
+  $("sResult").scrollTop=0; show("sResult");
+  clearTimeout(resTimer);
+  resTimer=setTimeout(()=>{ if(r.rank==="best"){ SE.best(); confetti(); } else if(r.rank==="out") SE.out(); else SE.ok(); },2200);
+}
+// ---- 6場面の成績 ----
+function openSum(){
+  clearTimeout(resTimer); setPlay(false); app.classList.remove("out"); extra={}; sel={}; ev=null; redraw();
+  const n=round.filter(i=>results[i]&&results[i].rank==="best").length, N=round.length;
+  $("sumWord").textContent = n>=N?"TPOメイクの達人！":n>=N-1?"おしゃれ上手":n>=1?"ただいま勉強中":"まずは、行き先を思い出そう";
+  const all=SCENES.filter(s=>store.best[s.key]==="best").length;
+  $("sumTxt").innerHTML=`今回のぴったり（◎）は <b>${n} / ${N}</b><br><small>これまでに◎を取った場面: ${all} / ${SCENES.length}</small>`;
+  const box=$("sumGrid"); box.innerHTML="";
+  round.forEach((i,k)=>{ const r=results[i]; if(!r) return; const d=document.createElement("div"); d.className="cell"; d.style.animationDelay=(0.15+k*0.15)+"s";
+    const m=document.createElement("i"); m.textContent=RANKS[r.rank].mark; if(r.rank==="out") m.className="out";
+    d.appendChild(r.th); d.appendChild(m); d.appendChild(document.createTextNode(SCENES[i].name)); box.appendChild(d); });
+  $("sumNote").textContent=""; $("sSum").scrollTop=0; show("sSum"); if(n>=N) setTimeout(()=>{ SE.best(); confetti(); },900); else SE.arrive();
+}
+// ---- 場面えらび ----
+function openSel(){
+  clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove(); setPlay(false); app.classList.remove("out"); extra={}; sel={}; ev=null; redraw();
+  const n=SCENES.filter(s=>store.best[s.key]==="best").length; $("selTxt").innerHTML=`ぴったり（◎）を取った場面: <b>${n} / ${SCENES.length}</b>`;
+  const box=$("selList"); box.innerHTML="";
+  SCENES.forEach((s,i)=>{ const b=document.createElement("button"), m=document.createElement("i"), k=store.best[s.key], sm=document.createElement("small"); b.className="srow";
+    m.textContent=k?RANKS[k].mark:"－"; m.className=k?(k==="out"?"out":""):"no"; sm.textContent=s.time+"分";
+    b.appendChild(m); b.appendChild(document.createTextNode(s.name)); b.appendChild(sm); b.onclick=()=>{ SE.btn(); if(!bgm||bgm.paused) bgmStart(); round=[i]; rpos=0; sceneNo=i; openAsk(); }; box.appendChild(b); });
+  $("sSel").scrollTop=0; show("sSel");
+}
+// ---- 成績を1枚の画像にする（ファイルを直接開いた時は、ブラウザの決まりで保存できない）----
+function saveImage(){
+  const W=1200,H=675,c=document.createElement("canvas"), x=c.getContext("2d"), F=(w,px)=>`${w} ${px}px "Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; c.width=W; c.height=H;
+  const n=round.filter(i=>results[i]&&results[i].rank==="best").length, N=round.length;
+  x.fillStyle="#fbd7e3"; x.fillRect(0,0,W,H); x.fillStyle="#fffaf8"; x.beginPath(); if(x.roundRect) x.roundRect(36,36,W-72,H-72,40); else x.rect(36,36,W-72,H-72); x.fill();
+  x.textBaseline="alphabetic"; x.fillStyle="#8a5a6a"; x.font=F(700,26); x.fillText("TPOメイクゲーム「そのメイクで行くの？」",80,100);
+  x.fillStyle="#6b3f50"; x.font=F(700,56); x.fillText($("sumWord").textContent,80,170);
+  x.fillStyle="#e9739a"; x.font=F(700,40); x.textAlign="right"; x.fillText(`◎ ${n} / ${N}`,W-80,170); x.textAlign="center";
+  round.forEach((i,k)=>{ const r=results[i], s=SCENES[i], step=(W-160)/N, cx=80+step*(k+0.5), cy=362, R=128;
+    x.save(); x.beginPath(); x.arc(cx,cy,R,0,7); x.fillStyle="#fbd7e3"; x.fill(); if(r){ x.clip(); x.drawImage(r.th,cx-R,cy-R,R*2,R*2); } x.restore();
+    x.lineWidth=8; x.strokeStyle="#f3c9d6"; x.beginPath(); x.arc(cx,cy,R,0,7); x.stroke();
+    x.font=F(700,84); x.lineWidth=14; x.strokeStyle="#fffaf8"; x.fillStyle=r&&r.rank==="out"?"#7b7486":"#e9739a"; const mk=r?RANKS[r.rank].mark:"－"; x.strokeText(mk,cx+96,cy-70); x.fillText(mk,cx+96,cy-70);
+    x.font=F(700,30); x.fillStyle="#6b3f50"; x.fillText(s.name,cx,cy+R+46); });
+  x.font=F(400,24); x.fillStyle="#8a5a6a"; x.fillText("gunhana.com/make-tpo　#そのメイクで行くの",W/2,H-64);
+  const fail=()=>{ $("sumNote").textContent="画像の保存は、公開したページ（gunhana.com）でだけ使えます。"; };
+  try{ c.toBlob(b=>{ if(!b) return fail(); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="make-tpo-seiseki.png"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000); $("sumNote").textContent="画像を保存しました。ポストに付けて使えます。"; },"image/png"); }catch(e){ fail(); }
+  return c;
+}
+function shareSum(){
+  const marks=round.map(i=>SCENES[i].name+(results[i]?RANKS[results[i].rank].mark:"－")).join(" "), n=round.filter(i=>results[i]&&results[i].rank==="best").length;
+  const text=`TPOメイク、今日の${round.length}場面は… ${marks}（◎ ${n}/${round.length}）「${$("sumWord").textContent}」\n#そのメイクで行くの`;
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(SHARE_URL),"_blank","noopener");
+}
+function confetti(){ const cols=["#e98aa6","#f6c85f","#9ad0c2","#b9a2e8","#fff"];
+  for(let i=0;i<26;i++){ const d=document.createElement("i"); d.className="confetti"; d.style.left=(Math.random()*100)+"%"; d.style.background=cols[i%cols.length];
+    d.style.animationDelay=(Math.random()*0.4)+"s"; app.appendChild(d); setTimeout(()=>d.remove(),2200); } }
+function share(){
+  const s=scene(), R=RANKS[lastRank||"ok"];
+  const text=`「${s.name}」に行くメイクをしたら… ${R.mark} ${R.word}\n#そのメイクで行くの`;
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(SHARE_URL),"_blank","noopener");
+}
+
+// 横にならんだ列を、指やマウスでつかんで左右に動かせるようにする（ホイールでも動く）
+function dragScroll(el){
+  let down=false, sx=0, sl=0, moved=false;
+  el.addEventListener("pointerdown",e=>{ if(e.pointerType==="touch") return; down=true; moved=false; sx=e.clientX; sl=el.scrollLeft; });
+  window.addEventListener("pointermove",e=>{ if(!down) return; const dx=e.clientX-sx; if(Math.abs(dx)>6){ moved=true; el.classList.add("drag"); } if(moved) el.scrollLeft=sl-dx; });
+  window.addEventListener("pointerup",()=>{ if(!down) return; down=false; setTimeout(()=>el.classList.remove("drag"),0); });
+  el.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
+  el.addEventListener("wheel",e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ el.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
+}
+dragScroll($("cats")); dragScroll($("opts"));
+
+$("bStart").onclick=()=>{ SE.btn(); bgmStart(); newRound(); };
+$("bMake").onclick=()=>{ SE.btn(); startMake(); };
+$("go").onclick=goOut;
+$("bNext").onclick=()=>{ SE.btn(); if(lastInRound()){ if(round.length>1) openSum(); else openSel(); return; } rpos++; sceneNo=round[rpos]; openAsk(); };
+$("bSumShare").onclick=shareSum;
+$("bAgain").onclick=()=>{ SE.btn(); newRound(); };
+$("bRetry").onclick=()=>{ SE.btn(); openAsk(true); };                 // もう一度は、同じハプニングのまま
+$("bSel").onclick=$("bSel2").onclick=$("bSel3").onclick=()=>{ SE.btn(); openSel(); };
+$("bImg").onclick=()=>{ SE.btn(); saveImage(); };
+$("mute").onclick=()=>{ setMute(!muted); if(!muted) SE.btn(); };
+$("mute").classList.toggle("off",muted);
+$("bShare").onclick=share;
+
+// まばたき
+(function loop(){ setTimeout(()=>{ if(ready>=2){ redraw(true); setTimeout(()=>redraw(false),140); } loop(); }, 2600+Math.random()*3000); })();
+imgOpen.onload = imgClose.onload = ()=>{ ready++; redraw(); };
+imgOpen.src="face.png"; imgClose.src="face_close.png";
+show("sTitle");
+window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
+</script>
+</body>
+</html>
