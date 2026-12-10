@@ -147,6 +147,11 @@
   .srow i.out,.srow i.no{color:#b9aeb4}
   .srow small{margin-left:auto;color:var(--sub);font-size:12px}
   #sumNote{font-size:12px;color:var(--sub);min-height:0;margin:8px 0 0}
+  /* ほかのゲーム（入口サイト）と作者のXへの小さなリンク */
+  .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+  .more-games,.author-x{font-size:13px;font-weight:700;text-decoration:none;padding:8px 16px;border-radius:999px;background:#fff}
+  .more-games{color:var(--ink);border:2px solid var(--pink)}
+  .author-x{color:var(--sub);border:1px solid var(--line)}
   .confetti{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 1.6s ease-in forwards;pointer-events:none}
   @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
   @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;transition-duration:.01s!important} }
@@ -180,6 +185,7 @@
     <p>行き先に合うメイクを、出発までに仕上げよう。<br>華やかにするほど良く見える。でも、<b>その場の線をこえるとアウト</b>。</p>
     <button class="big" id="bStart">はじめる</button>
     <div class="row"><button id="bSel">場面をえらぶ</button></div>
+    <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
   </div>
 
   <div class="sheet" id="sAsk">
@@ -200,6 +206,10 @@
     <div id="tip" class="late"></div>
     <button class="big" id="bNext">つぎの場面へ</button>
     <div class="row"><button id="bRetry">もう一度</button><button id="bSel2">場面一覧</button><button id="bShare">結果をポスト</button></div>
+    <div class="links">
+      <a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
+      <a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
+    </div>
   </div>
 
   <div class="sheet" id="sSum">
@@ -210,6 +220,10 @@
     <button class="big" id="bSumShare">成績をポスト</button>
     <div class="row"><button id="bAgain">もう1周</button><button id="bSel3">場面一覧</button><button id="bImg">画像で保存</button></div>
     <p id="sumNote"></p>
+    <div class="links">
+      <a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
+      <a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
+    </div>
   </div>
 
   <div class="sheet" id="sSel">
