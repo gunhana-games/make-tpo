@@ -17,17 +17,22 @@
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
+  /* 書体: Zen Maru Gothic（SIL OFL 1.1）から、使う文字だけを取り出したもの。作り直しは tools/build_font.py */
+  @font-face{font-family:"TpoMaru";font-weight:500;font-display:swap;src:url(fonts/maru-500.woff2?v=1) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:700;font-display:swap;src:url(fonts/maru-700.woff2?v=1) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:900;font-display:swap;src:url(fonts/maru-900.woff2?v=1) format("woff2")}
   :root{ --ink:#6b3f50; --sub:#8a5a6a; --pink:#e98aa6; --line:#e3b6c4; --paper:#fffaf8; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:#f3c9d6;color:var(--ink)}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"TpoMaru","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-weight:500;background:#f3c9d6;color:var(--ink)}
   #app{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:480px;transform:translateX(-50%);overflow:hidden;background:#fbd7e3;transition:background .5s}
   #bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .6s}
   #app.out #bg{opacity:1}
   #fw{position:absolute;inset:0;overflow:hidden}
   #app.out #fw{inset:auto;left:16px;top:44px;width:160px;height:160px;border-radius:50%;border:5px solid #fff;box-shadow:0 8px 24px #0005;background:#fbd7e3;animation:mirror .5s cubic-bezier(.2,1.4,.4,1) both}
-  #app.out canvas#c{height:408px;top:-99px}
+  #app.out canvas#c{width:272px;height:408px;top:-99px;transition:none}
   @keyframes mirror{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
-  canvas#c{position:absolute;top:0;left:50%;height:calc(100vh - 168px);height:calc(100dvh - 168px);transform:translateX(-50%);display:block}
+  canvas#c{position:absolute;top:0;left:50%;width:max(100%,calc((100vh - 186px)*2/3));width:max(100%,calc((100dvh - 186px)*2/3));height:auto;transform:translateX(-50%);display:block;transition:top .45s cubic-bezier(.2,.9,.3,1)}
+  #app.idle:not(.out) canvas#c{top:max(-90px,-14vh)}
   canvas#c.pon{animation:pon .22s ease-out}
   @keyframes pon{0%{transform:translateX(-50%) scale(1.018)}100%{transform:translateX(-50%) scale(1)}}
   button{font:inherit;color:inherit;cursor:pointer}
@@ -48,8 +53,8 @@
   #go{padding:12px 14px;border-radius:16px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 #c9698a;white-space:nowrap}
 
   /* 下: コスメえらび */
-  #panel{position:absolute;left:0;right:0;bottom:0;height:176px;background:var(--paper);border-top:2px solid var(--line);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-  #info{font-size:12px;color:var(--sub);padding:7px 12px 0;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #panel{position:absolute;left:0;right:0;bottom:0;height:194px;background:var(--paper);border-top:2px solid var(--line);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  #info{font-size:12px;line-height:1.45;color:var(--sub);padding:7px 12px 0;height:42px;overflow:hidden}
   #opts{display:flex;gap:8px;padding:6px 12px;overflow-x:auto;min-height:56px;align-items:center;scrollbar-width:none}
   #cats{display:flex;gap:6px;padding:6px 12px 10px;overflow-x:auto;border-top:1px dashed var(--line);scrollbar-width:none}
   #opts,#cats{touch-action:pan-x;cursor:grab;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -67,7 +72,7 @@
   /* かぶせる画面（タイトル・依頼・結果） */
   .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #a0506a33;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1);max-height:66%;overflow-y:auto}
   .sheet.show{transform:none}
-  .sheet h1{font-size:28px;margin:0 0 4px;letter-spacing:.02em}
+  .sheet h1{font-size:29px;font-weight:900;margin:0 0 4px;letter-spacing:.02em}
   .sheet h2{font-size:21px;margin:0 0 8px}
   .sheet p{margin:6px 0;line-height:1.7;font-size:15px}
   .tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;background:#f8e6ec;color:var(--sub);margin-bottom:8px}
@@ -94,6 +99,14 @@
   #lineLab{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:6px}
   #lineTxt{color:var(--ink);font-weight:700}
   #mute{position:absolute;left:10px;top:72px;z-index:5;width:36px;height:36px;border-radius:50%;border:0;background:#fffc;box-shadow:0 2px 6px #0002;font-size:17px;line-height:1;padding:0}
+  /* はじめて遊ぶ人への、ひとことの案内（コスメえらびの列のすぐ上） */
+  #coach{position:absolute;left:12px;right:12px;bottom:calc(204px + env(safe-area-inset-bottom));z-index:4;display:none;text-align:center;pointer-events:none}
+  #coach span{position:relative;display:inline-block;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px #0003;animation:bob 1.6s ease-in-out infinite}
+  #coach span::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
+  @keyframes bob{50%{transform:translateY(-4px)}}
+  #go.ready{animation:ready 1.2s ease-in-out infinite}
+  @keyframes ready{50%{box-shadow:0 3px 0 #c9698a,0 0 0 6px #e98aa655}}
+  #comp{display:none;margin-top:12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#fff3c9,#ffe1ea);font-weight:700;font-size:15px;text-align:center}
   #mute.off{opacity:.5;text-decoration:line-through}
   #memo{position:absolute;left:54px;right:10px;top:70px;z-index:4;display:none;font-size:12px;line-height:1.5;padding:6px 10px;border-radius:12px;background:#fffaf8e6;box-shadow:0 2px 6px #0001;color:var(--sub)}
   #app.out #mute{top:4px}
@@ -124,24 +137,24 @@
   /* 道具は「当たる所」を原点にして、頭(::before)と柄(::after)で作る */
   .tool{width:0;height:0;filter:drop-shadow(0 2px 3px #0003)}
   .tool::before,.tool::after{content:"";position:absolute;box-sizing:border-box}
-  .tool.sponge::before{left:-19px;top:-22px;width:38px;height:44px;border-radius:50% 50% 46% 46%/62% 62% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff3ea,#f3cdb8)}
-  .tool.bigbrush::before{left:-16px;top:-14px;width:32px;height:30px;border-radius:50% 50% 35% 35%;background:radial-gradient(circle at 40% 30%,#fbe3da,#d9a48f)}
-  .tool.bigbrush::after{left:-5px;top:14px;width:10px;height:56px;border-radius:3px 3px 5px 5px;background:linear-gradient(#c9c9d2 0 22%,#6b3f50 22%)}
-  .tool.smallbrush::before{left:-6px;top:-6px;width:12px;height:18px;border-radius:50% 50% 30% 30%;background:#d9a48f}
-  .tool.smallbrush::after{left:-3px;top:11px;width:6px;height:52px;border-radius:2px 2px 3px 3px;background:linear-gradient(#c9c9d2 0 20%,#6b3f50 20%)}
+  .tool.sponge::before{left:-19px;top:-22px;width:38px;height:44px;border-radius:50% 50% 46% 46%/62% 62% 40% 40%;background:radial-gradient(circle at 34% 26%,#fff8f2 0,#fbe1d2 38%,#eebfa8 78%,#dca791);box-shadow:inset -3px -5px 7px #c98f7a55,inset 2px 3px 4px #fff8}
+  .tool.bigbrush::before{left:-16px;top:-14px;width:32px;height:30px;border-radius:50% 50% 35% 35%;background:repeating-linear-gradient(90deg,#0000 0 2px,#a8705c12 2px 3px),radial-gradient(circle at 40% 26%,#fff1ea 0,#f6d3c5 40%,#d9a48f 80%,#bf8873)}
+  .tool.bigbrush::after{left:-5px;top:14px;width:10px;height:56px;border-radius:3px 3px 5px 5px;background:linear-gradient(90deg,#fff7 0 18%,#fff0 42%,#0000 62%,#0003),linear-gradient(#e2c58a 0 22%,#6b3f50 22%)}
+  .tool.smallbrush::before{left:-6px;top:-6px;width:12px;height:18px;border-radius:50% 50% 30% 30%;background:repeating-linear-gradient(90deg,#0000 0 2px,#a8705c12 2px 3px),linear-gradient(90deg,#f3d2c4,#d9a48f 60%,#bf8873)}
+  .tool.smallbrush::after{left:-3px;top:11px;width:6px;height:52px;border-radius:2px 2px 3px 3px;background:linear-gradient(90deg,#fff7 0 18%,#fff0 42%,#0000 62%,#0003),linear-gradient(#e2c58a 0 20%,#6b3f50 20%)}
   .tool.pencil::before{left:-4px;top:-2px;width:0;height:0;border:4px solid transparent;border-top:0;border-bottom:12px solid #7a5546}
-  .tool.pencil::after{left:-4px;top:10px;width:8px;height:60px;border-radius:0 0 3px 3px;background:#3d2b2b}
-  .tool.tip::before{left:-6px;top:-6px;width:12px;height:17px;border-radius:50%;background:#fff;border:1px solid #e3b6c4}
-  .tool.tip::after{left:-2px;top:10px;width:4px;height:50px;border-radius:2px;background:#b8b8c4}
-  .tool.lipstick::before{left:-7px;top:-4px;width:14px;height:20px;border-radius:9px 3px 0 0;background:var(--c,#ee8fa0)}
-  .tool.lipstick::after{left:-9px;top:16px;width:18px;height:34px;border-radius:2px 2px 4px 4px;background:linear-gradient(#e8c98a 0 30%,#3d2b2b 30%)}
+  .tool.pencil::after{left:-4px;top:10px;width:8px;height:60px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#fff7 0 18%,#fff0 42%,#0000 62%,#0003),linear-gradient(#caa27e 0 10%,#3d2b2b 10%)}
+  .tool.tip::before{left:-6px;top:-6px;width:12px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#f6e4e8 70%,#e6c4cd);border:1px solid #e3b6c4}
+  .tool.tip::after{left:-2px;top:10px;width:4px;height:50px;border-radius:2px;background:linear-gradient(90deg,#e9e9f0,#b8b8c4 55%,#9495a3)}
+  .tool.lipstick::before{left:-7px;top:-4px;width:14px;height:20px;border-radius:9px 3px 0 0;background:linear-gradient(90deg,#fff6 0 22%,#fff0 45%,#0000 65%,#0003),var(--c,#ee8fa0)}
+  .tool.lipstick::after{left:-9px;top:16px;width:18px;height:34px;border-radius:2px 2px 4px 4px;background:linear-gradient(90deg,#fff7 0 18%,#fff0 42%,#0000 62%,#0003),linear-gradient(#f0d59a 0 30%,#3d2b2b 30%)}
   .tool.wand::before{left:-5px;top:-4px;width:10px;height:26px;border-radius:5px;background:repeating-linear-gradient(#3d2b2b 0 2px,#7a5546 2px 4px)}
-  .tool.wand::after{left:-2px;top:22px;width:4px;height:44px;border-radius:2px;background:#3d2b2b}
-  .tool.curler::before{left:-20px;top:-5px;width:40px;height:14px;border:4px solid #a9abb8;border-bottom:0;border-radius:20px 20px 0 0/14px 14px 0 0}
-  .tool.curler::after{left:-3px;top:7px;width:6px;height:44px;border-radius:3px;background:#a9abb8}
+  .tool.wand::after{left:-2px;top:22px;width:4px;height:44px;border-radius:2px;background:linear-gradient(90deg,#75605c,#3d2b2b 60%)}
+  .tool.curler::before{left:-20px;top:-5px;width:40px;height:14px;border:4px solid #b4b6c4;border-top-color:#d5d7e2;border-bottom:0;border-radius:20px 20px 0 0/14px 14px 0 0}
+  .tool.curler::after{left:-3px;top:7px;width:6px;height:44px;border-radius:3px;background:linear-gradient(90deg,#e4e5ee,#a9abb8 55%,#8a8c9b)}
   .spark{color:#fff;font-size:16px;line-height:1;margin:-8px 0 0 -8px;text-shadow:0 0 6px #f47fa6,0 0 2px #f47fa6}
   /* 場面えらび */
-  #sSel{max-height:88%}
+  #sSel{max-height:min(88%,calc(100% - 116px))}
   .srow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-top:8px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:16px;text-align:left}
   .srow i{font-style:normal;font-size:24px;line-height:1;font-weight:700;color:var(--pink);width:28px;text-align:center}
   .srow i.out,.srow i.no{color:#b9aeb4}
@@ -158,7 +171,7 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" class="idle">
   <div id="bg"></div>
   <div id="fw"><canvas id="c" width="1024" height="1536"></canvas></div>
 
@@ -171,6 +184,7 @@
   </div>
 
   <div id="memo"></div>
+  <div id="coach"><span></span></div>
   <div id="bub"><i id="bubFace"></i><b id="bubWho"></b><span id="bubTxt"></span></div>
 
   <div id="panel">
@@ -204,6 +218,7 @@
     <div id="line" class="late"><div id="lineBar"><i id="lineOk"></i><b id="lineMe"></b></div><div id="lineLab"><span>ひかえめ</span><span id="lineTxt"></span><span>盛りすぎ</span></div></div>
     <div id="why" class="late"></div>
     <div id="tip" class="late"></div>
+    <div id="comp" class="late">全部の場面で ◎！ TPOメイクの達人です</div>
     <button class="big" id="bNext">つぎの場面へ</button>
     <div class="row"><button id="bRetry">もう一度</button><button id="bSel2">場面一覧</button><button id="bShare">結果をポスト</button></div>
     <div class="links">
@@ -233,8 +248,8 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261208b"></script>
-<script src="audio.js?v=20261208"></script>
+<script src="scenes.js?v=20261214"></script>
+<script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
 /* ================= 絵: 顔の絵（face.png）の上にメイクを重ねる =================
@@ -466,9 +481,10 @@ function puff(){ auInit(); if(!ac) return; try{ const t=ac.currentTime, o=ac.cre
   o.connect(v); v.connect(master); o.start(t); o.stop(t+.14); }catch(e){} }
 const SE = { btn:()=>play("btn",.6,()=>beep(880,.09,"triangle",.14)), on:puff,
   off:()=>play("off",.45,()=>beep(520,.08,"triangle",.1)), ng:()=>play("ng",.4,()=>beep(160,.18,"square",.07)), arrive:()=>play("arrive",.5),
-  best:()=>[784,988,1175,1568].forEach((f,i)=>beep(f,.22,"triangle",.14,i*.09)), ok:()=>[784,988].forEach((f,i)=>beep(f,.2,"triangle",.12,i*.1)),
-  out:()=>[330,262,196].forEach((f,i)=>beep(f,.28,"sawtooth",.07,i*.14)) };
-function bgmStart(){ try{ if(!bgm){ bgm=new Audio("bgm.mp3"); bgm.loop=true; } bgm.muted=muted; bgm.volume=scene().quiet?0.07:0.28; const p=bgm.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+  // 結果の音は、弦をはじくジングル（Kenney、CC0）。まだ読みこめていない時だけ、代わりの音
+  best:()=>play("jbest",.9,()=>[784,988,1175,1568].forEach((f,i)=>beep(f,.22,"triangle",.14,i*.09))), ok:()=>play("jok",.8,()=>[784,988].forEach((f,i)=>beep(f,.2,"triangle",.12,i*.1))),
+  weak:()=>play("jweak",.7,()=>beep(523,.2,"triangle",.1)), out:()=>play("jout",.85,()=>[330,262,196].forEach((f,i)=>beep(f,.28,"sawtooth",.07,i*.14))) };
+function bgmStart(){ try{ if(!bgm){ bgm=new Audio("bgm.mp3?v=2"); bgm.loop=true; } bgm.muted=muted; bgm.volume=scene().quiet?0.2:0.75; const p=bgm.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
 function setMute(v){ muted=v; if(master) master.gain.value=muted?0:1; if(bgm) bgm.muted=muted; $("mute").classList.toggle("off",muted); try{ localStorage.setItem("make-tpo-mute",muted?"1":"0"); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(!bgm) return; if(document.hidden) bgm.pause(); else bgmStart(); });
 addEventListener("pagehide",()=>{ if(bgm) bgm.pause(); });
@@ -476,7 +492,7 @@ addEventListener("pagehide",()=>{ if(bgm) bgm.pause(); });
 // ---- 画面の出し入れ ----
 function show(id){ for(const s of document.querySelectorAll(".sheet")) s.classList.toggle("show", s.id===id); }
 $("app").addEventListener("scroll",e=>{ if(e.target.id==="app"&&e.target.scrollTop) e.target.scrollTop=0; });
-function setPlay(on){ playing=on; $("hud").style.display=on?"flex":"none"; $("panel").style.display=on?"flex":"none"; $("memo").style.display=on?"block":"none"; }
+function setPlay(on){ playing=on; app.classList.toggle("idle",!on); if(!on){ $("coach").style.display="none"; $("go").classList.remove("ready"); } $("hud").style.display=on?"flex":"none"; $("panel").style.display=on?"flex":"none"; $("memo").style.display=on?"block":"none"; }
 
 function openAsk(keep){
   clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove();   // 結果の音と紙ふぶきを、次の画面に持ちこまない
@@ -487,12 +503,15 @@ function openAsk(keep){
   if(bgm) bgmStart();                                             // 場面に合わせて、BGMの大きさを変える（お葬式は小さく）
   show("sAsk");
 }
-function startMake(){ show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); }
+let coachStep=-1;                                                  // -1=出さない／0=種類をえらぶ／1=ぬってみる／2=出かける
+function coach(){ const c=$("coach"), t=["いちばん下の列から、ほかのコスメもえらぼう","下のボタンをおして、ぬってみよう","いいと思ったら、右上の「出かける」へ"][coachStep];
+  c.style.display=(playing&&t)?"block":"none"; if(t) c.firstElementChild.textContent=t; $("go").classList.toggle("ready",playing&&coachStep===2); }
+function startMake(){ coachStep=Object.keys(store.seen).length?-1:1; show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); coach(); }
 
 // ---- コスメえらび ----
 function buildCats(){
   const box=$("cats"); box.innerHTML="";
-  ITEMS.forEach((it,i)=>{ const b=document.createElement("button"); b.className="cat"; b.textContent=it.name; b.onclick=()=>{ curCat=i; refresh(); }; box.appendChild(b); });
+  ITEMS.forEach((it,i)=>{ const b=document.createElement("button"); b.className="cat"; b.textContent=it.name; b.onclick=()=>{ curCat=i; if(coachStep===0) coachStep=1; refresh(); coach(); }; box.appendChild(b); });
 }
 function refresh(){
   const s=scene(), it=ITEMS[curCat], left=limit()-used();
@@ -529,8 +548,10 @@ function pick(it,idx){
   const had=sel[it.key]!=null;
   if(idx<0){ if(had){ delete sel[it.key]; SE.off(); } }
   else { if(!had && limit()-used()<it.min){ SE.ng(); const t=$("time"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); return; }
-    sel[it.key]=idx; SE.on(); stroke(it,it.opts[idx]); const c=$("c"); c.classList.remove("pon"); void c.offsetWidth; c.classList.add("pon"); }
-  redraw(); refresh();
+    sel[it.key]=idx; SE.on(); stroke(it,it.opts[idx]);
+    if(coachStep>=0){ const n=Object.keys(sel).length; coachStep = n>=4 ? 2 : 0; }      /* 1つぬれたら「ほかもえらぼう」、4つぬれたら「出かける」を教える */
+    const c=$("c"); c.classList.remove("pon"); void c.offsetWidth; c.classList.add("pon"); }
+  redraw(); refresh(); coach();
 }
 
 // ---- 判定 ----
@@ -569,7 +590,8 @@ function goOut(){
   extra = r.smudge ? {smudge:1} : {}; redraw();
   const th=document.createElement("canvas"); th.width=th.height=300; th.getContext("2d").drawImage(cv,212,350,600,600,0,0,300,300);   // 成績のまとめ用に、この時の顔を小さく取っておく
   results[sceneNo]={rank:r.rank,th};
-  store.seen[s.key]=1; if(ORDER.indexOf(r.rank)>ORDER.indexOf(store.best[s.key]||"")) store.best[s.key]=r.rank; save();
+  store.seen[s.key]=1; if(ORDER.indexOf(r.rank)>ORDER.indexOf(store.best[s.key]||"")) store.best[s.key]=r.rank;
+  const comp = !store.comp && SCENES.every(x=>store.best[x.key]==="best"); if(comp) store.comp=1; $("comp").style.display=comp?"block":"none"; save();
   $("bubFace").textContent=FACES[s.people[0].who]||"🙂"; $("bubWho").textContent=s.people[0].who; $("bubTxt").textContent=s.people[0][r.rank];
   const tips=TIPS[s.key]||[]; $("tip").textContent=tips.length?"ひとことメモ: "+tips[Math.floor(Math.random()*tips.length)]:"";
   $("bg").style.backgroundImage=`url(${s.img})`; app.classList.add("out"); SE.arrive(); $("arrive").textContent=s.arrive;
@@ -587,11 +609,11 @@ function goOut(){
   const span=Math.max(16,s.max*1.5), pc=v=>Math.min(100,v/span*100)+"%";
   $("lineOk").style.left=pc(s.good); $("lineOk").style.width=(Math.min(100,s.max/span*100)-s.good/span*100)+"%";
   const me=$("lineMe"); me.style.left="0%"; void me.offsetWidth; me.style.left=pc(r.h);
-  $("lineTxt").textContent = r.h>s.max ? "線をこえた" : (r.h>=s.good ? "ちょうどいい幅の中" : "ピンクの幅まで、あと少し");
+  $("lineTxt").textContent = r.h>s.max ? "線をこえた" : (r.h>=s.good ? "ちょうどいい幅の中" : (r.h>=s.good*0.6 ? "ピンクの幅まで、あと少し" : "ピンクの幅まで、まだ遠い"));
   $("bNext").textContent=!lastInRound()?"つぎの場面へ":(round.length>1?"今回の成績を見る":"場面一覧へ");
   $("sResult").scrollTop=0; show("sResult");
   clearTimeout(resTimer);
-  resTimer=setTimeout(()=>{ if(r.rank==="best"){ SE.best(); confetti(); } else if(r.rank==="out") SE.out(); else SE.ok(); },2200);
+  resTimer=setTimeout(()=>{ if(r.rank==="best"){ SE.best(); confetti(); } else SE[r.rank](); },2200);
 }
 // ---- 6場面の成績 ----
 function openSum(){
@@ -609,16 +631,16 @@ function openSum(){
 // ---- 場面えらび ----
 function openSel(){
   clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove(); setPlay(false); app.classList.remove("out"); extra={}; sel={}; ev=null; redraw();
-  const n=SCENES.filter(s=>store.best[s.key]==="best").length; $("selTxt").innerHTML=`ぴったり（◎）を取った場面: <b>${n} / ${SCENES.length}</b>`;
+  const n=SCENES.filter(s=>store.best[s.key]==="best").length; $("selTxt").innerHTML=`ぴったり（◎）を取った場面: <b>${n} / ${SCENES.length}</b>`+(n>=SCENES.length?"　全部 ◎！":"");
   const box=$("selList"); box.innerHTML="";
   SCENES.forEach((s,i)=>{ const b=document.createElement("button"), m=document.createElement("i"), k=store.best[s.key], sm=document.createElement("small"); b.className="srow";
-    m.textContent=k?RANKS[k].mark:"－"; m.className=k?(k==="out"?"out":""):"no"; sm.textContent=s.time+"分";
+    m.textContent=k?RANKS[k].mark:"-"; m.className=k?(k==="out"?"out":""):"no"; sm.textContent=s.time+"分";
     b.appendChild(m); b.appendChild(document.createTextNode(s.name)); b.appendChild(sm); b.onclick=()=>{ SE.btn(); if(!bgm||bgm.paused) bgmStart(); round=[i]; rpos=0; sceneNo=i; openAsk(); }; box.appendChild(b); });
   $("sSel").scrollTop=0; show("sSel");
 }
 // ---- 成績を1枚の画像にする（ファイルを直接開いた時は、ブラウザの決まりで保存できない）----
 function saveImage(){
-  const W=1200,H=675,c=document.createElement("canvas"), x=c.getContext("2d"), F=(w,px)=>`${w} ${px}px "Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; c.width=W; c.height=H;
+  const W=1200,H=675,c=document.createElement("canvas"), x=c.getContext("2d"), F=(w,px)=>`${w==400?500:w} ${px}px "TpoMaru","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; c.width=W; c.height=H;
   const n=round.filter(i=>results[i]&&results[i].rank==="best").length, N=round.length;
   x.fillStyle="#fbd7e3"; x.fillRect(0,0,W,H); x.fillStyle="#fffaf8"; x.beginPath(); if(x.roundRect) x.roundRect(36,36,W-72,H-72,40); else x.rect(36,36,W-72,H-72); x.fill();
   x.textBaseline="alphabetic"; x.fillStyle="#8a5a6a"; x.font=F(700,26); x.fillText("TPOメイクゲーム「そのメイクで行くの？」",80,100);
@@ -627,7 +649,7 @@ function saveImage(){
   round.forEach((i,k)=>{ const r=results[i], s=SCENES[i], step=(W-160)/N, cx=80+step*(k+0.5), cy=362, R=128;
     x.save(); x.beginPath(); x.arc(cx,cy,R,0,7); x.fillStyle="#fbd7e3"; x.fill(); if(r){ x.clip(); x.drawImage(r.th,cx-R,cy-R,R*2,R*2); } x.restore();
     x.lineWidth=8; x.strokeStyle="#f3c9d6"; x.beginPath(); x.arc(cx,cy,R,0,7); x.stroke();
-    x.font=F(700,84); x.lineWidth=14; x.strokeStyle="#fffaf8"; x.fillStyle=r&&r.rank==="out"?"#7b7486":"#e9739a"; const mk=r?RANKS[r.rank].mark:"－"; x.strokeText(mk,cx+96,cy-70); x.fillText(mk,cx+96,cy-70);
+    x.font=F(700,84); x.lineWidth=14; x.strokeStyle="#fffaf8"; x.fillStyle=r&&r.rank==="out"?"#7b7486":"#e9739a"; const mk=r?RANKS[r.rank].mark:"-"; x.strokeText(mk,cx+96,cy-70); x.fillText(mk,cx+96,cy-70);
     x.font=F(700,30); x.fillStyle="#6b3f50"; x.fillText(s.name,cx,cy+R+46); });
   x.font=F(400,24); x.fillStyle="#8a5a6a"; x.fillText("gunhana.com/make-tpo　#そのメイクで行くの",W/2,H-64);
   const fail=()=>{ $("sumNote").textContent="画像の保存は、公開したページ（gunhana.com）でだけ使えます。"; };
@@ -636,7 +658,7 @@ function saveImage(){
   return c;
 }
 function shareSum(){
-  const marks=round.map(i=>SCENES[i].name+(results[i]?RANKS[results[i].rank].mark:"－")).join(" "), n=round.filter(i=>results[i]&&results[i].rank==="best").length;
+  const marks=round.map(i=>SCENES[i].name+(results[i]?RANKS[results[i].rank].mark:"-")).join(" "), n=round.filter(i=>results[i]&&results[i].rank==="best").length;
   const text=`TPOメイク、今日の${round.length}場面は… ${marks}（◎ ${n}/${round.length}）「${$("sumWord").textContent}」\n#そのメイクで行くの`;
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(SHARE_URL),"_blank","noopener");
 }
@@ -676,7 +698,10 @@ $("bShare").onclick=share;
 // まばたき
 (function loop(){ setTimeout(()=>{ if(ready>=2){ redraw(true); setTimeout(()=>redraw(false),140); } loop(); }, 2600+Math.random()*3000); })();
 imgOpen.onload = imgClose.onload = ()=>{ ready++; redraw(); };
-imgOpen.src="face.png"; imgClose.src="face_close.png";
+imgOpen.onerror = imgClose.onerror = function(){ if(!/\.png$/.test(this.src)) this.src=this.src.replace(/\.webp.*$/,".png"); };   // WebP が読めない古いブラウザは png
+imgOpen.src="face.webp?v=1"; imgClose.src="face_close.webp?v=1";
+// 行き先の背景は、遊んでいる間に先に読んでおく（着いた時に、絵がおくれて出ないように）
+addEventListener("load",()=>setTimeout(()=>{ for(const s of SCENES){ const i=new Image(); i.src=s.img; } },1500));
 show("sTitle");
 window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
 </script>
