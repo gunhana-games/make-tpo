@@ -31,7 +31,8 @@
   #app.out #fw{inset:auto;left:16px;top:44px;width:160px;height:160px;border-radius:50%;border:5px solid #fff;box-shadow:0 8px 24px #0005;background:#fbd7e3;animation:mirror .5s cubic-bezier(.2,1.4,.4,1) both}
   #app.out canvas#c{width:272px;height:408px;top:-99px;transition:none}
   @keyframes mirror{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
-  canvas#c{position:absolute;top:0;left:50%;width:max(100%,calc((100vh - 186px)*2/3));width:max(100%,calc((100dvh - 186px)*2/3));height:auto;transform:translateX(-50%);display:block;transition:top .45s cubic-bezier(.2,.9,.3,1)}
+  /* 背の低いスマホでは、くちびるが案内のふきだしや下のパネルにかくれないよう、絵を少し上へずらす（くちびる=絵の幅の0.83倍の高さ） */
+  canvas#c{position:absolute;top:0;top:clamp(-64px,calc(100dvh - 286px - env(safe-area-inset-bottom) - max(min(100vw,480px),(100dvh - 186px)*2/3)*.83),0px);left:50%;width:max(100%,calc((100vh - 186px)*2/3));width:max(100%,calc((100dvh - 186px)*2/3));height:auto;transform:translateX(-50%);display:block;transition:top .45s cubic-bezier(.2,.9,.3,1)}
   #app.idle:not(.out) canvas#c{top:max(-90px,-14vh)}
   canvas#c.pon{animation:pon .22s ease-out}
   @keyframes pon{0%{transform:translateX(-50%) scale(1.018)}100%{transform:translateX(-50%) scale(1)}}
@@ -53,7 +54,7 @@
   #go{padding:12px 14px;border-radius:16px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 #c9698a;white-space:nowrap}
 
   /* 下: コスメえらび */
-  #panel{position:absolute;left:0;right:0;bottom:0;height:194px;background:var(--paper);border-top:2px solid var(--line);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  #panel{position:absolute;left:0;right:0;bottom:0;height:calc(194px + env(safe-area-inset-bottom));background:var(--paper);border-top:2px solid var(--line);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
   #info{font-size:12px;line-height:1.45;color:var(--sub);padding:7px 12px 0;height:42px;overflow:hidden}
   #opts{display:flex;gap:8px;padding:6px 12px;overflow-x:auto;min-height:56px;align-items:center;scrollbar-width:none}
   #cats{display:flex;gap:6px;padding:6px 12px 10px;overflow-x:auto;border-top:1px dashed var(--line);scrollbar-width:none}
@@ -70,8 +71,8 @@
   .cat.done::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--pink);border:2px solid #fff}
 
   /* かぶせる画面（タイトル・依頼・結果） */
-  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #a0506a33;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1);max-height:66%;overflow-y:auto}
-  .sheet.show{transform:none}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1);max-height:66%;overflow-y:auto}
+  .sheet.show{transform:none;box-shadow:0 -6px 24px #a0506a33}
   .sheet h1{font-size:29px;font-weight:900;margin:0 0 4px;letter-spacing:.02em}
   .sheet h2{font-size:21px;margin:0 0 8px}
   .sheet p{margin:6px 0;line-height:1.7;font-size:15px}
@@ -254,14 +255,14 @@
 "use strict";
 /* ================= 絵: 顔の絵（face.png）の上にメイクを重ねる =================
    位置はすべて絵のピクセル（1024×1536）。左右は m(x)=1024-x で反転して使う。 */
-const cv = document.getElementById("c"), g = cv.getContext("2d");
+const cv = document.getElementById("c"); let g = cv.getContext("2d");
 const imgOpen = new Image(), imgClose = new Image();
 function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function blob(x,y,rx,ry,color,alpha,op,rot){
   g.save(); g.globalCompositeOperation = op||"multiply"; g.translate(x,y); if(rot) g.rotate(rot); g.scale(rx,ry);
   const gr = g.createRadialGradient(0,0,0,0,0,1);
   gr.addColorStop(0,color); gr.addColorStop(0.5,hexA(color,0.7)); gr.addColorStop(1,hexA(color,0));
-  g.globalAlpha = alpha; g.fillStyle = gr; g.beginPath(); g.arc(0,0,1,0,7); g.fill(); g.restore();
+  g.globalAlpha = alpha; g.fillStyle = gr; g.beginPath(); g.arc(0,0,1,0,Math.PI*2); g.fill(); g.restore();
 }
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
 const SIDES = [x=>x, x=>1024-x];                         // 左目側（絵の左）と、その左右反転
@@ -286,19 +287,38 @@ function lidBack(m,L,dy){ const o=dy||0; g.lineTo(m(L[6][0]),L[6][1]+o);
   g.bezierCurveTo(m(L[2][0]),L[2][1]+o,m(L[1][0]),L[1][1]+o,m(L[0][0]),L[0][1]+o); }
 function lidPt(L,t){ if(t<0.5){ const u=t*2; return [bez(L[0][0],L[1][0],L[2][0],L[3][0],u),bez(L[0][1],L[1][1],L[2][1],L[3][1],u)]; }
   const u=t*2-1; return [bez(L[3][0],L[4][0],L[5][0],L[6][0],u),bez(L[3][1],L[4][1],L[5][1],L[6][1],u)]; }
+// 形 path を、ふちをぼかしてぬる。ブラウザの影（shadowBlur）は端末で出方がちがうことがあるので使わず、自分でぼかした絵を作って重ねる。
+// 一度作った絵は取っておく（key が同じなら使い回す）。[x,y,w,h] は形のまわりの四角、ぼけの分は中で広げる
+const FUZZ={};
+function fuzz(key,x,y,w,h,blur,color,alpha,path){
+  const pad=Math.ceil(blur*1.6)+2; x=Math.floor(x)-pad; y=Math.floor(y)-pad; w=Math.ceil(w)+pad*2+1; h=Math.ceil(h)+pad*2+1;
+  key+="|"+blur+"|"+color; let c=FUZZ[key];
+  if(!c){
+    c=document.createElement("canvas"); c.width=w; c.height=h; const t=c.getContext("2d"), main=g;
+    t.translate(-x,-y); t.fillStyle=t.strokeStyle="#000"; g=t; try{ path(); } finally{ g=main; }
+    const d=t.getImageData(0,0,w,h), q=d.data, n=w*h; let a=new Float32Array(n), b=new Float32Array(n);
+    for(let i=0;i<n;i++) a[i]=q[i*4+3];
+    const s=blur/2, r=Math.ceil(s*3), k=[]; let sum=0; for(let i=-r;i<=r;i++){ const v=Math.exp(-i*i/(2*s*s)); k.push(v); sum+=v; }
+    const pass=(src,dst,step,len,other,os)=>{ for(let o=0;o<other;o++) for(let i=0;i<len;i++){ let v=0; for(let e=-r;e<=r;e++){ const z=i+e; if(z>=0&&z<len) v+=src[o*os+z*step]*k[e+r]; } dst[o*os+i*step]=v/sum; } };
+    pass(a,b,1,w,h,w); pass(b,a,w,h,w,1);
+    const rgb=parseInt(color.slice(1),16); for(let i=0;i<n;i++){ q[i*4]=rgb>>16; q[i*4+1]=(rgb>>8)&255; q[i*4+2]=rgb&255; q[i*4+3]=a[i]+0.5; }
+    t.putImageData(d,0,0); FUZZ[key]=c;
+  }
+  g.save(); g.globalAlpha=alpha; g.drawImage(c,x,y); g.restore();
+}
+function fuzzPoly(key,P,blur,color,alpha){
+  const X=P.map(p=>p[0]), Y=P.map(p=>p[1]), x=Math.min(...X), y=Math.min(...Y);
+  fuzz(key,x,y,Math.max(...X)-x,Math.max(...Y)-y,blur,color,alpha,()=>{ g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fill(); });
+}
 // まぶたの形（まつ毛の線から上へ h。両はしは細い）を、ふちをぼかしてぬる
 function soft(m,L,h,blur,color,alpha){
-  g.save(); g.shadowColor=hexA(color,alpha); g.shadowBlur=blur; g.shadowOffsetX=3000; g.fillStyle="#000";
-  g.beginPath(); const N=28;
-  for(let i=0;i<=N;i++){ const p=lidPt(L,i/N); if(i) g.lineTo(m(p[0])-3000,p[1]+blur*1.7); else g.moveTo(m(p[0])-3000,p[1]+blur*1.7); }
-  for(let i=N;i>=0;i--){ const t=i/N, p=lidPt(L,t); g.lineTo(m(p[0])-3000,p[1]-h*Math.pow(Math.sin(Math.PI*(0.08+0.84*t)),0.6)); }
-  g.closePath(); g.fill(); g.restore();
+  const P=[], N=28;
+  for(let i=0;i<=N;i++){ const p=lidPt(L,i/N); P.push([m(p[0]),p[1]+blur*1.7]); }
+  for(let i=N;i>=0;i--){ const t=i/N, p=lidPt(L,t); P.push([m(p[0]),p[1]-h*Math.pow(Math.sin(Math.PI*(0.08+0.84*t)),0.6)]); }
+  fuzzPoly("lid"+m(0)+(L===LTC)+h,P,blur,color,alpha);
 }
-// 点をつないだ形を、ふちをぼかしてぬる
-function softPoly(P,blur,color,alpha){
-  g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=hexA(color,alpha); g.shadowBlur=blur; g.shadowOffsetX=3000; g.fillStyle="#000";
-  g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0]-3000,p[1]):g.moveTo(p[0]-3000,p[1])); g.closePath(); g.fill(); g.restore();
-}
+// 点をつないだ形を、ふちをぼかしてぬる（乗算）
+function softPoly(P,blur,color,alpha){ g.save(); g.globalCompositeOperation="multiply"; fuzzPoly("poly"+P[0],P,blur,color,alpha); g.restore(); }
 // 先が細い、しなったまつ毛を1本
 function lash(m,x,y,dx,dy,w){ const cx=x+dx*0.2, cy=y+dy*0.72;
   g.beginPath(); g.moveTo(m(x-w/2),y); g.quadraticCurveTo(m(cx-w*0.3),cy,m(x+dx),y+dy); g.quadraticCurveTo(m(cx+w*0.5),cy,m(x+w/2),y); g.closePath(); g.fill(); }
@@ -329,7 +349,7 @@ function draw(L, blink){
   if(L.namida) for(const m of SIDES){                             // 涙袋: 上に明るい色、下に細い影
     blob(m(382),728,36,6.5,"#e6bfa9",0.46*L.namida); blob(m(382),733,22,2,"#d9ab95",0.16*L.namida);   // 下まぶたのすぐ下に、肌になじむ、トーンを落とした色
     g.save(); g.globalCompositeOperation="screen"; g.fillStyle="#fff8ea";                            // 細かいラメで、目に光を入れる
-    for(const q of [[364,725,1.0],[377,730,1.5],[390,727,0.8],[399,731,1.2],[371,732,0.7]]){ g.globalAlpha=0.9*Math.min(1,L.namida); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,7); g.fill(); }
+    for(const q of [[364,725,1.0],[377,730,1.5],[390,727,0.8],[399,731,1.2],[371,732,0.7]]){ g.globalAlpha=0.9*Math.min(1,L.namida); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,Math.PI*2); g.fill(); }
     g.restore(); }
   if(L.hi){ const a=L.hi;
     blob(512,612,7,22,"#ffffff",0.5*a,"screen"); blob(512,712,5.5,44,"#ffffff",0.55*a,"screen");      // 鼻のつけ根・鼻すじ
@@ -361,7 +381,7 @@ function draw(L, blink){
         const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.14, q=big?2.6+rnd()*1.2:0.7+rnd()*0.9;
         g.globalAlpha=0.65+rnd()*0.35; g.beginPath();
         if(big){ g.moveTo(px,py-q*2); g.lineTo(px+q*0.4,py-q*0.4); g.lineTo(px+q*2,py); g.lineTo(px+q*0.4,py+q*0.4); g.lineTo(px,py+q*2); g.lineTo(px-q*0.4,py+q*0.4); g.lineTo(px-q*2,py); g.lineTo(px-q*0.4,py-q*0.4); }
-        else g.arc(px,py,q,0,7);
+        else g.arc(px,py,q,0,Math.PI*2);
         g.fill();
       }
       g.globalAlpha=1;
@@ -370,23 +390,26 @@ function draw(L, blink){
 
   // --- 眉（パウダーでふんわり足す）---
   if(L.brow) for(const m of SIDES){
-    const k=L.browThick||1, th=11*k;
-    g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=L.brow; g.shadowBlur=7; g.fillStyle=hexA(L.brow,L.browA||0.6);
-    if(L.browArch){                                              // 眉山のある、ふんわり太めの眉
-      g.beginPath(); g.moveTo(m(285),575); g.quadraticCurveTo(m(306),548,m(338),532); g.quadraticCurveTo(m(396),529,m(452),538);
-      g.quadraticCurveTo(m(460),548,m(456),560); g.quadraticCurveTo(m(396),552,m(342),552); g.quadraticCurveTo(m(312),560,m(285),575); g.closePath(); g.fill(); g.restore(); continue; }
-    g.beginPath(); g.moveTo(m(288),573); g.bezierCurveTo(m(325),548-th*0.2,m(380),540-th,m(452),546-th*0.6);
-    g.lineTo(m(458),548+th*0.5); g.bezierCurveTo(m(390),550+th*0.5,m(335),560+th*0.3,m(288),573); g.closePath(); g.fill(); g.restore();
+    const k=L.browThick||1, th=11*k, a=L.browA||0.6, x0=Math.min(m(285),m(460));
+    const path=()=>{ g.beginPath();
+      if(L.browArch){                                            // 眉山のある、ふんわり太めの眉
+        g.moveTo(m(285),575); g.quadraticCurveTo(m(306),548,m(338),532); g.quadraticCurveTo(m(396),529,m(452),538);
+        g.quadraticCurveTo(m(460),548,m(456),560); g.quadraticCurveTo(m(396),552,m(342),552); g.quadraticCurveTo(m(312),560,m(285),575); }
+      else { g.moveTo(m(288),573); g.bezierCurveTo(m(325),548-th*0.2,m(380),540-th,m(452),546-th*0.6);
+        g.lineTo(m(458),548+th*0.5); g.bezierCurveTo(m(390),550+th*0.5,m(335),560+th*0.3,m(288),573); }
+      g.closePath(); g.fill(); };
+    g.save(); g.globalCompositeOperation="multiply"; fuzz("brow"+m(0)+!!L.browArch+k,x0,515,175,70,7,L.brow,a,path);
+    g.fillStyle=hexA(L.brow,a); path(); g.restore();
   }
 
   // --- くちびる ---
   if(L.lip){
-    g.save(); g.globalCompositeOperation="multiply"; g.shadowColor=L.lip[0]; g.shadowBlur=3; g.globalAlpha=L.lip[1]; g.fillStyle=L.lip[0];
-    lipUp(); g.fill(); lipLow(); g.fill(); g.restore();
+    g.save(); g.globalCompositeOperation="multiply"; g.fillStyle=hexA(L.lip[0],L.lip[1]);
+    [lipUp,lipLow].forEach((p,i)=>{ const f=()=>{ p(); g.fill(); }; fuzz("lip"+i,464,835,96,44,3,L.lip[0],L.lip[1],f); f(); }); g.restore();
     blob(512,852,28,6,L.lip[0],0.3);                              // 内側をこく
     g.strokeStyle="rgba(120,45,60,.75)"; g.lineWidth=2.6;
     g.beginPath(); g.moveTo(464,845); g.quadraticCurveTo(488,852,508,851); g.moveTo(516,851); g.quadraticCurveTo(536,852,560,845); g.stroke();
-    g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(506,862,4,1.6,0,0,7); g.ellipse(522,861.5,3.4,1.5,0,0,7); g.fill();
+    g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(506,862,4,1.6,0,0,Math.PI*2); g.ellipse(522,861.5,3.4,1.5,0,0,Math.PI*2); g.fill();
   }
   if(L.gloss){ blob(512,862,22,5,"#ffffff",0.75*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",0.6*L.gloss,"screen"); }
   g.restore();
@@ -398,9 +421,10 @@ function draw(L, blink){
   if(L.lens && !blink) for(const m of SIDES){
     const col=L.lens[0], a=L.lens[1], r=L.lens[2], rim=L.lens[3], rw=L.lens[4], cx=m(385), cy=668, rx=45*r, ry=54*r;   // ひとみは、たてに長いだ円
     g.save(); g.beginPath(); lidFwd(m,LB,1,true); g.lineTo(m(470),722); g.lineTo(m(280),722); g.closePath(); g.clip();   // 上のまつ毛の帯より下だけ
-    g.globalCompositeOperation="color"; g.fillStyle=hexA(col,a); g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,7); g.fill();
-    g.globalCompositeOperation="multiply"; g.strokeStyle=hexA("#3a2a26",rim); g.lineWidth=rw; g.shadowColor=hexA("#3a2a26",rim); g.shadowBlur=3;
-    g.beginPath(); g.ellipse(cx,cy,rx-rw/2,ry-rw/2,0,0,7); g.stroke(); g.restore();                                                      // フチ
+    g.globalCompositeOperation="color"; g.fillStyle=hexA(col,a); g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); g.fill();
+    g.globalCompositeOperation="multiply"; 
+    const ring=()=>{ g.lineWidth=rw; g.beginPath(); g.ellipse(cx,cy,rx-rw/2,ry-rw/2,0,0,Math.PI*2); g.stroke(); };
+    fuzz("rim"+m(0)+r+rw,cx-rx,cy-ry,rx*2,ry*2,3,"#3a2a26",rim*rim,ring); g.strokeStyle=hexA("#3a2a26",rim); ring(); g.restore();                                                      // フチ
   }
 
   // --- アイライナー・マスカラ（元の絵のまつ毛を、太く・こく・長くする）---
