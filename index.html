@@ -101,6 +101,7 @@
   #lineTxt{color:var(--ink);font-weight:700}
   #mute{position:absolute;left:10px;top:72px;z-index:5;width:36px;height:36px;border-radius:50%;border:0;background:#fffc;box-shadow:0 2px 6px #0002;font-size:17px;line-height:1;padding:0}
   /* はじめて遊ぶ人への、ひとことの案内（コスメえらびの列のすぐ上） */
+  .opt.lack{opacity:.45}
   #coach{position:absolute;left:12px;right:12px;bottom:calc(204px + env(safe-area-inset-bottom));z-index:4;display:none;text-align:center;pointer-events:none}
   #coach span{position:relative;display:inline-block;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px #0003;animation:bob 1.6s ease-in-out infinite}
   #coach span::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
@@ -136,7 +137,7 @@
   /* コスメをのせる時の、パフ・ブラシと、きらめき */
   .tool,.spark{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
   /* 道具は「当たる所」を原点にして、頭(::before)と柄(::after)で作る */
-  .tool{width:0;height:0;filter:drop-shadow(0 2px 3px #0003)}
+  .tool{width:1px;height:1px}
   .tool::before,.tool::after{content:"";position:absolute;box-sizing:border-box}
   .tool.sponge::before{left:-19px;top:-22px;width:38px;height:44px;border-radius:50% 50% 46% 46%/62% 62% 40% 40%;background:radial-gradient(circle at 34% 26%,#fff8f2 0,#fbe1d2 38%,#eebfa8 78%,#dca791);box-shadow:inset -3px -5px 7px #c98f7a55,inset 2px 3px 4px #fff8}
   .tool.bigbrush::before{left:-16px;top:-14px;width:32px;height:30px;border-radius:50% 50% 35% 35%;background:repeating-linear-gradient(90deg,#0000 0 2px,#a8705c12 2px 3px),radial-gradient(circle at 40% 26%,#fff1ea 0,#f6d3c5 40%,#d9a48f 80%,#bf8873)}
@@ -168,7 +169,8 @@
   .author-x{color:var(--sub);border:1px solid var(--line)}
   .confetti{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 1.6s ease-in forwards;pointer-events:none}
   @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
-  @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;transition-duration:.01s!important} }
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+    #coach span,#go.ready{animation:none!important} #go.ready{box-shadow:0 3px 0 #c9698a,0 0 0 5px #e98aa655} .confetti{display:none} }
 </style>
 </head>
 <body>
@@ -249,7 +251,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261214"></script>
+<script src="scenes.js?v=20261216"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -336,7 +338,7 @@ function draw(L, blink){
   blob(296,792,58,40,"#f29a8c",0.42*cover); blob(722,786,52,38,"#f29a8c",0.36*cover);                 // ほおの外側の赤み
     blob(376,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1)); blob(648,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1));                  // クマ
   if(!L.conceal){ blob(640,892,6,6,"#e0584e",L.base?0.5:0.95); blob(426,470,5,5,"#e0584e",L.base?0.4:0.8); }  // ニキビあと
-  if(!L.powder){ blob(512,455,120,34,"#ffffff",L.base?0.3:0.6,"screen"); blob(512,762,12,16,"#ffffff",L.base?0.35:0.65,"screen"); } // テカリ
+  if(!L.powder){ blob(512,455,120,34,"#ffffff",L.base?0.6:0.75,"screen"); blob(512,762,12,16,"#ffffff",L.base?0.6:0.75,"screen"); } // テカリ
   if(L.base) blob(512,680,330,400,"#fff3ea",0.16,"screen");
   // --- 凹凸（ノーズシャドウ・シェーディング・涙袋・ハイライト）---
   const SH="#d6ae98";
@@ -527,10 +529,11 @@ function openAsk(keep){
   if(bgm) bgmStart();                                             // 場面に合わせて、BGMの大きさを変える（お葬式は小さく）
   show("sAsk");
 }
-let coachStep=-1;                                                  // -1=出さない／0=種類をえらぶ／1=ぬってみる／2=出かける
-function coach(){ const c=$("coach"), t=["いちばん下の列から、ほかのコスメもえらぼう","下のボタンをおして、ぬってみよう","いいと思ったら、右上の「出かける」へ"][coachStep];
-  c.style.display=(playing&&t)?"block":"none"; if(t) c.firstElementChild.textContent=t; $("go").classList.toggle("ready",playing&&coachStep===2); }
-function startMake(){ coachStep=Object.keys(store.seen).length?-1:1; show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); coach(); }
+let coachMsg="", coachT=0, coachStep=-1;                                                  // -1=出さない／0=種類をえらぶ／1=ぬってみる／2=出かける
+function coach(){ const c=$("coach"), t=["いちばん下の列から、ほかのコスメもえらぼう","下のボタンをおして、ぬってみよう","いいと思ったら、右上の「出かける」へ"][coachStep], u=coachMsg||t;
+  c.style.display=(playing&&u)?"block":"none"; if(u) c.firstElementChild.textContent=u; $("go").classList.toggle("ready",playing&&coachStep===2); }
+function say(t){ coachMsg=t; clearTimeout(coachT); coachT=setTimeout(()=>{ coachMsg=""; coach(); },2600); coach(); }
+function startMake(){ coachMsg=""; coachStep=Object.keys(store.seen).length?-1:1; show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); coach(); }
 
 // ---- コスメえらび ----
 function buildCats(){
@@ -546,7 +549,7 @@ function refresh(){
     else if(r>cs.scrollLeft+cs.clientWidth) cs.scrollTo({left:r-cs.clientWidth+12,behavior:"smooth"}); }
   $("info").textContent=`${it.name}（${it.min}分）… ${it.info}`;
   const box=$("opts"); box.innerHTML="";
-  const mk=(label,idx,o)=>{ const b=document.createElement("button"); b.className="opt"+((sel[it.key]==null?-1:sel[it.key])===idx?" on":"");
+  const mk=(label,idx,o)=>{ const b=document.createElement("button"); b.className="opt"+((sel[it.key]==null?-1:sel[it.key])===idx?" on":"")+(idx>=0&&sel[it.key]==null&&left<it.min?" lack":"");
     if(o&&o.sw){ const w=document.createElement("span"); w.className="sw"; w.style.background=o.sw; b.appendChild(w); }
     b.appendChild(document.createTextNode(label)); b.onclick=()=>pick(it,idx); box.appendChild(b); };
   mk("なし",-1); it.opts.forEach((o,i)=>mk(o.name,i,o));
@@ -558,7 +561,7 @@ function refresh(){
 }
 // コスメをのせた所を、その用品の道具（スポンジ・ブラシ・ペンシル・口紅など）がなでて、小さく光る
 function stroke(it,opt){
-  const f=FX[it.key]; if(!f || (window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches) || !app.animate) return;
+  const f=FX[it.key]; if(!f || !app.animate) return;
   const cr=cv.getBoundingClientRect(), ar=app.getBoundingClientRect(), k=cr.width/1024, P=(x,y)=>[cr.left-ar.left+x*k, cr.top-ar.top+y*k];
   const rot=(f.tool==="sponge"||f.tool==="curler")?0:-32, D=f.segs.length>1?300:420;
   f.segs.forEach((g4,n)=>{ const a=P(g4[0],g4[1]), b=P(g4[2],g4[3]), T=(p,r,s)=>`translate(${p[0]}px,${p[1]}px) rotate(${r}deg) scale(${s})`;
@@ -571,7 +574,8 @@ function stroke(it,opt){
 function pick(it,idx){
   const had=sel[it.key]!=null;
   if(idx<0){ if(had){ delete sel[it.key]; SE.off(); } }
-  else { if(!had && limit()-used()<it.min){ SE.ng(); const t=$("time"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); return; }
+  else { if(!had && limit()-used()<it.min){ SE.ng(); const t=$("time"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); say("時間が足りない。どれかを「なし」にもどそう"); return; }
+    coachMsg="";
     sel[it.key]=idx; SE.on(); stroke(it,it.opts[idx]);
     if(coachStep>=0){ const n=Object.keys(sel).length; coachStep = n>=4 ? 2 : 0; }      /* 1つぬれたら「ほかもえらぼう」、4つぬれたら「出かける」を教える */
     const c=$("c"); c.classList.remove("pon"); void c.offsetWidth; c.classList.add("pon"); }

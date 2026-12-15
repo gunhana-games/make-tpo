@@ -12,8 +12,8 @@ window.ITEMS = [
   { key:"powder", name:"パウダー", min:1, info:"テカリとくずれを防ぐ", opts:[
     { name:"のせる", hana:0, look:{powder:true}, tags:["powder"] } ]},
   { key:"brow", name:"まゆ", min:1, info:"顔の印象を大きく決める", opts:[
-    { name:"ふんわり", hana:0, look:{brow:"#c9ab9b",browA:0.34}, tags:["brow"] },
-    { name:"くっきり太く", hana:2, look:{brow:"#a37c68",browA:0.5,browArch:true}, tags:["brow","browHeavy"] } ]},
+    { name:"ふんわり", hana:0, look:{brow:"#a98472",browA:0.5}, tags:["brow"] },
+    { name:"くっきり太く", hana:2, look:{brow:"#8a6250",browA:0.62,browArch:true}, tags:["brow","browHeavy"] } ]},
   { key:"lens", name:"カラコン", min:1, info:"ひとみの色と大きさを変える。フチが太いほど、目が強く見える", opts:[
     { name:"ナチュラル", hana:0.5, look:{lens:["#7a5038",0.35,1,0.35,5]}, sw:"#7a5038", tags:["lens"] },
     { name:"グレー", hana:1.5, look:{lens:["#8d97a6",0.75,1.02,0.4,5]}, sw:"#8d97a6", tags:["lens","lensColor"] },
