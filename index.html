@@ -251,13 +251,13 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261216"></script>
+<script src="scenes.js?v=20261216c"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
 /* ================= 絵: 顔の絵（face.png）の上にメイクを重ねる =================
    位置はすべて絵のピクセル（1024×1536）。左右は m(x)=1024-x で反転して使う。 */
-const cv = document.getElementById("c"); let g = cv.getContext("2d");
+const cv = document.getElementById("c"); let g = cv.getContext("2d",{willReadFrequently:true});   // GPU を使わずに描く（機種によって、重ね塗りが出ないことがあるため）
 const imgOpen = new Image(), imgClose = new Image();
 function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function blob(x,y,rx,ry,color,alpha,op,rot){
@@ -296,7 +296,7 @@ function fuzz(key,x,y,w,h,blur,color,alpha,path){
   const pad=Math.ceil(blur*1.6)+2; x=Math.floor(x)-pad; y=Math.floor(y)-pad; w=Math.ceil(w)+pad*2+1; h=Math.ceil(h)+pad*2+1;
   key+="|"+blur+"|"+color; let c=FUZZ[key];
   if(!c){
-    c=document.createElement("canvas"); c.width=w; c.height=h; const t=c.getContext("2d"), main=g;
+    c=document.createElement("canvas"); c.width=w; c.height=h; const t=c.getContext("2d",{willReadFrequently:true}), main=g;
     t.translate(-x,-y); t.fillStyle=t.strokeStyle="#000"; g=t; try{ path(); } finally{ g=main; }
     const d=t.getImageData(0,0,w,h), q=d.data, n=w*h; let a=new Float32Array(n), b=new Float32Array(n);
     for(let i=0;i<n;i++) a[i]=q[i*4+3];
@@ -349,9 +349,9 @@ function draw(L, blink){
   if(L.shade) for(const m of SIDES){ const r=m(0)===0?-0.42:0.42; // 耳の下→あごへ、フェイスラインに沿って
     for(let i=11;i<FACE.length;i++){ const p=FACE[i]; blob(m(p[0]-4),p[1]+3,34,34,SH,0.2*L.shade); } }           // 輪郭の線の上に丸をならべて、顔の形どおりに
   if(L.namida) for(const m of SIDES){                             // 涙袋: 上に明るい色、下に細い影
-    blob(m(382),728,36,6.5,"#e6bfa9",0.46*L.namida); blob(m(382),733,22,2,"#d9ab95",0.16*L.namida);   // 下まぶたのすぐ下に、肌になじむ、トーンを落とした色
+    blob(m(380),727,42,9,"#fff6ee",0.85*L.namida,"screen"); blob(m(380),729,42,8,"#f0b9a4",0.5*L.namida); blob(m(380),738,36,3.5,"#b9826c",0.6*L.namida);   // 下まぶたのすぐ下に、肌になじむ、トーンを落とした色
     g.save(); g.globalCompositeOperation="screen"; g.fillStyle="#fff8ea";                            // 細かいラメで、目に光を入れる
-    for(const q of [[364,725,1.0],[377,730,1.5],[390,727,0.8],[399,731,1.2],[371,732,0.7]]){ g.globalAlpha=0.9*Math.min(1,L.namida); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,Math.PI*2); g.fill(); }
+    for(const q of [[352,725,1.6],[364,727,2.0],[377,729,2.6],[390,727,1.7],[401,728,2.1],[371,733,1.3],[385,733,1.3]]){ g.globalAlpha=0.9*Math.min(1,L.namida); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,Math.PI*2); g.fill(); }
     g.restore(); }
   if(L.hi){ const a=L.hi;
     blob(512,612,7,22,"#ffffff",0.5*a,"screen"); blob(512,712,5.5,44,"#ffffff",0.55*a,"screen");      // 鼻のつけ根・鼻すじ
@@ -377,10 +377,11 @@ function draw(L, blink){
       if(!blink) blob(m(318),702,20,7,L.shadow[1],0.35,"multiply",m(0)===0?0.5:-0.5);   // 下まぶたの目じり側
     }
     if(L.glitter){
+      blob(m(372),blink?672:604,56,13,"#e8a24e",L.glitterMany?0.5:0.3);   // ラメの下に、うすい金色（白い肌でも粒が見えるように）
       seed = 7; const n = L.glitterMany?46:18;
       g.fillStyle=L.glitter;
       for(let i=0;i<n;i++){
-        const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.14, q=big?2.6+rnd()*1.2:0.7+rnd()*0.9;
+        const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.22, q=big?3.6+rnd()*1.6:1.3+rnd()*1.3;
         g.globalAlpha=0.65+rnd()*0.35; g.beginPath();
         if(big){ g.moveTo(px,py-q*2); g.lineTo(px+q*0.4,py-q*0.4); g.lineTo(px+q*2,py); g.lineTo(px+q*0.4,py+q*0.4); g.lineTo(px,py+q*2); g.lineTo(px-q*0.4,py+q*0.4); g.lineTo(px-q*2,py); g.lineTo(px-q*0.4,py-q*0.4); }
         else g.arc(px,py,q,0,Math.PI*2);
@@ -413,7 +414,7 @@ function draw(L, blink){
     g.beginPath(); g.moveTo(464,845); g.quadraticCurveTo(488,852,508,851); g.moveTo(516,851); g.quadraticCurveTo(536,852,560,845); g.stroke();
     g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(506,862,4,1.6,0,0,Math.PI*2); g.ellipse(522,861.5,3.4,1.5,0,0,Math.PI*2); g.fill();
   }
-  if(L.gloss){ blob(512,862,22,5,"#ffffff",0.75*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",0.6*L.gloss,"screen"); }
+  if(L.gloss){ if(!L.lip) blob(512,856,40,15,"#f0808e",0.6); blob(512,863,26,6.5,"#ffffff",1.3*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",L.gloss,"screen"); }
   g.restore();
 
   // --- 涙や汗で、目もとがにじんだ時（結果の画面だけ）---
@@ -424,6 +425,7 @@ function draw(L, blink){
     const col=L.lens[0], a=L.lens[1], r=L.lens[2], rim=L.lens[3], rw=L.lens[4], cx=m(385), cy=668, rx=45*r, ry=54*r;   // ひとみは、たてに長いだ円
     g.save(); g.beginPath(); lidFwd(m,LB,1,true); g.lineTo(m(470),722); g.lineTo(m(280),722); g.closePath(); g.clip();   // 上のまつ毛の帯より下だけ
     g.globalCompositeOperation="color"; g.fillStyle=hexA(col,a); g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); g.fill();
+    blob(cx,cy+16,rx*0.85,ry*0.62,col,L.lens[5]||0,"screen");
     g.globalCompositeOperation="multiply"; 
     const ring=()=>{ g.lineWidth=rw; g.beginPath(); g.ellipse(cx,cy,rx-rw/2,ry-rw/2,0,0,Math.PI*2); g.stroke(); };
     fuzz("rim"+m(0)+r+rw,cx-rx,cy-ry,rx*2,ry*2,3,"#3a2a26",rim*rim,ring); g.strokeStyle=hexA("#3a2a26",rim); ring(); g.restore();                                                      // フチ
@@ -444,11 +446,11 @@ function draw(L, blink){
       lidFwd(m,T,-d,false); lidBack(m,B,0); if(wing) g.quadraticCurveTo(m(291),676,m(275),664); g.closePath(); g.fill(); g.restore();
     }
     if(mk || L.curl){                                             // まつ毛。ナチュラル=細い1本ずつ／ボリューム=2本の先が合わさった束。ビューラーで上向きになる。色はアイラインと同じ
-      g.save(); g.globalCompositeOperation="multiply"; g.fillStyle=hexA(INK,mk?0.88:0.5);
+      g.save(); g.globalCompositeOperation="multiply"; g.fillStyle=hexA(INK,mk?0.88:0.8);
       const vol=!!L.lashVol, up=L.curl?1:0.55, n = mk ? (vol?14:13) : 10;
       for(let i=0;i<n;i++){
         const t=0.02+0.84*i/(n-1), p=lidPt(T,t), prof=0.55+0.45*Math.sin(Math.PI*Math.min(1,(1-t)*1.08));
-        const len=(mk?(vol?30:25):13)*prof*(i%2?0.72:1)*(L.curl?1:0.9), out=(0.5-t)*1.5+(L.curl?0:0.25), w=mk?(vol?4.1:2.3):1.6;
+        const len=(mk?(vol?30:25):19)*prof*(i%2?0.72:1)*(L.curl?1:0.9), out=(0.5-t)*1.5+(L.curl?0:0.25), w=mk?(vol?4.1:2.3):2.4;
         const y0 = blink ? p[1]+5 : lidPt(B,t)[1]-1.5;
         const dx = blink ? -len*out*0.7 : -len*out, dy = blink ? len*0.75 : -len*Math.max(0.42,1-Math.abs(out)*0.42)*up;
         lash(m,p[0],y0,dx,dy,w); if(vol) lash(m,p[0]+5,y0,dx-5,dy,w*0.75);
@@ -731,6 +733,15 @@ imgOpen.src="face.webp?v=1"; imgClose.src="face_close.webp?v=1";
 // 行き先の背景は、遊んでいる間に先に読んでおく（着いた時に、絵がおくれて出ないように）
 addEventListener("load",()=>setTimeout(()=>{ for(const s of SCENES){ const i=new Image(); i.src=s.img; } },1500));
 show("sTitle");
+// 確認用: 公開ページの最後に ?check=1 を付けて開くと、コスメを1つずつ描いて、のせる前との差を表にする（遊ぶ人には見えない）
+if(/[?&]check=1/.test(location.search)) (function go(){ if(ready<2) return setTimeout(go,200);
+  const px=(s,r)=>{ sel=s; extra={}; ev=null; draw(look(),false); return g.getImageData(r[0],r[1],r[2],r[3]).data; };
+  const R=[212,480,600,460], d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;z-index:99;background:#fff;overflow:auto;padding:10px;font-size:11px;line-height:1.5;color:#333";
+  const list=document.createElement("div"); list.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"; let ng=0;
+  ITEMS.forEach(it=>it.opts.forEach((o,k)=>{ if(it.key==="wp") return; const a=px({},R), b=px({[it.key]:k},R); let n=0; for(let i=0;i<a.length;i+=4) if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12) n++;
+    const c=document.createElement("canvas"); c.width=300; c.height=230; c.style.width="100%"; c.getContext("2d").drawImage(cv,R[0],R[1],R[2],R[3],0,0,300,230);
+    const e=document.createElement("div"); if(n<100){ ng++; e.style.color="#c00"; } e.appendChild(c); e.appendChild(document.createTextNode((n<100?"× ":"○ ")+it.name+" "+o.name+" "+n)); list.appendChild(e); }));
+  d.innerHTML="<b>表示の確認 2026-12-16c</b>　描けていない物: <b>"+ng+"</b><br>"+navigator.userAgent.replace(/</g,"")+"<br>画面 "+innerWidth+"×"+innerHeight+" ×"+devicePixelRatio; d.appendChild(list); document.body.appendChild(d); sel={}; redraw(); })();
 window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
 </script>
 <!-- アクセス解析ここから -->

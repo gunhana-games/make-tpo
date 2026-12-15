@@ -15,9 +15,9 @@ window.ITEMS = [
     { name:"ふんわり", hana:0, look:{brow:"#a98472",browA:0.5}, tags:["brow"] },
     { name:"くっきり太く", hana:2, look:{brow:"#8a6250",browA:0.62,browArch:true}, tags:["brow","browHeavy"] } ]},
   { key:"lens", name:"カラコン", min:1, info:"ひとみの色と大きさを変える。フチが太いほど、目が強く見える", opts:[
-    { name:"ナチュラル", hana:0.5, look:{lens:["#7a5038",0.35,1,0.35,5]}, sw:"#7a5038", tags:["lens"] },
-    { name:"グレー", hana:1.5, look:{lens:["#8d97a6",0.75,1.02,0.4,5]}, sw:"#8d97a6", tags:["lens","lensColor"] },
-    { name:"ゴリゴリ", hana:3, look:{lens:["#2f7fe0",0.95,1.06,0.7,8]}, sw:"#2f7fe0", tags:["lens","lensColor","lensHeavy"] } ]},
+    { name:"ナチュラル", hana:0.5, look:{lens:["#a07a55",0.7,1.02,0.6,6,0.36]}, sw:"#a07a55", tags:["lens"] },
+    { name:"グレー", hana:1.5, look:{lens:["#8d97a6",0.95,1.03,0.6,6,0.6]}, sw:"#8d97a6", tags:["lens","lensColor"] },
+    { name:"ゴリゴリ", hana:3, look:{lens:["#2f7fe0",0.95,1.06,0.7,8,0.2]}, sw:"#2f7fe0", tags:["lens","lensColor","lensHeavy"] } ]},
   { key:"shadow", name:"アイシャドウ", min:2, info:"目もとに立体感を出す", opts:[
     { name:"ピンク", hana:2, look:{shadow:["#f6cdd2","#d9959f"]}, sw:"#eaa5b0", tags:["puffy","color"] },
     { name:"ブラウン", hana:1.5, look:{shadow:["#e2cbb9","#a07f6c"]}, sw:"#a07f6c", tags:["shBrown"] },
