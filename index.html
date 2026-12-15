@@ -733,15 +733,6 @@ imgOpen.src="face.webp?v=1"; imgClose.src="face_close.webp?v=1";
 // 行き先の背景は、遊んでいる間に先に読んでおく（着いた時に、絵がおくれて出ないように）
 addEventListener("load",()=>setTimeout(()=>{ for(const s of SCENES){ const i=new Image(); i.src=s.img; } },1500));
 show("sTitle");
-// 確認用: 公開ページの最後に ?check=1 を付けて開くと、コスメを1つずつ描いて、のせる前との差を表にする（遊ぶ人には見えない）
-if(/[?&]check=1/.test(location.search)) (function go(){ if(ready<2) return setTimeout(go,200);
-  const px=(s,r)=>{ sel=s; extra={}; ev=null; draw(look(),false); return g.getImageData(r[0],r[1],r[2],r[3]).data; };
-  const R=[212,480,600,460], d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;z-index:99;background:#fff;overflow:auto;padding:10px;font-size:11px;line-height:1.5;color:#333";
-  const list=document.createElement("div"); list.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"; let ng=0;
-  ITEMS.forEach(it=>it.opts.forEach((o,k)=>{ if(it.key==="wp") return; const a=px({},R), b=px({[it.key]:k},R); let n=0; for(let i=0;i<a.length;i+=4) if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12) n++;
-    const c=document.createElement("canvas"); c.width=300; c.height=230; c.style.width="100%"; c.getContext("2d").drawImage(cv,R[0],R[1],R[2],R[3],0,0,300,230);
-    const e=document.createElement("div"); if(n<100){ ng++; e.style.color="#c00"; } e.appendChild(c); e.appendChild(document.createTextNode((n<100?"× ":"○ ")+it.name+" "+o.name+" "+n)); list.appendChild(e); }));
-  d.innerHTML="<b>表示の確認 2026-12-16c</b>　描けていない物: <b>"+ng+"</b><br>"+navigator.userAgent.replace(/</g,"")+"<br>画面 "+innerWidth+"×"+innerHeight+" ×"+devicePixelRatio; d.appendChild(list); document.body.appendChild(d); sel={}; redraw(); })();
 window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
 </script>
 <!-- アクセス解析ここから -->
