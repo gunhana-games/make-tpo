@@ -82,7 +82,7 @@ window.ROWS = [["base","conceal","powder","cheek","lip","gloss","hi","shade","no
 window.FAINT = ["namida","gloss","glitter"];
 
 /* 着いた時の髪型と服。場面: wear/ の絵の名前。ない場面は、丸い鏡に顔がうつる */
-window.WEAR = { office:"office", online:"office", date:"date", parents:"date" };
+window.WEAR = { office:"office", interview:"interview", date:"date", wedding:"wedding", fes:"fes", funeral:"funeral", online:"office", matsuri:"matsuri", parents:"date" };
 
 window.SCENES = [
   { key:"office", name:"出勤", bg:"#dfeaf5", img:"bg_office.jpg", arrive:"会社に着いた。朝のあいさつ。", time:12, good:4.5, max:7.5,
