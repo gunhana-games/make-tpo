@@ -77,6 +77,10 @@ window.AMT = {
   hi:     { color:"#ffe9b8", lab:["少し","たっぷり"], look:(o,a)=>({hi:much(a)}), hana:(o,a)=>2*a, tags:o=>o.tags, over:[0.85,"ハイライトが強すぎて、テカって見えた"], skip:["fes"] }
 };
 
+/* コスメのならび（上の段=はだ・口、下の段=目もと）と、ごくうすくなら見のがしてもらえる物 */
+window.ROWS = [["base","conceal","powder","cheek","lip","gloss","hi","shade","nose"],["brow","shadow","mascara","curl","liner","lens","namida","glitter","wp"]];
+window.FAINT = ["namida","gloss","glitter"];
+
 window.SCENES = [
   { key:"office", name:"出勤", bg:"#dfeaf5", img:"bg_office.jpg", arrive:"会社に着いた。朝のあいさつ。", time:12, good:4.5, max:7.5,
     ask:"今日はふつうに会社。きちんとして見えれば十分かな。会議があるから、テカるのはいやだなあ。",
