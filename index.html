@@ -70,6 +70,7 @@
   #opts.drag button,#cats.drag button{pointer-events:none}
   #opts::-webkit-scrollbar,#cats::-webkit-scrollbar{display:none}
   .opt{flex:none;padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  @media (max-width:400px){ #opts{gap:6px} .opt{padding:10px 9px;font-size:14px} }   /* マスカラの4つが、スマホの幅で全部見えるように */
   .opt.on{background:var(--pink);border-color:var(--pink);color:#fff}
   .opt .sw{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0002}
   .opt+.note{flex:1;min-width:100px;font-size:11.5px;line-height:1.4;color:var(--sub)}
@@ -168,8 +169,6 @@
   .tool.lipstick::after{left:-9px;top:16px;width:18px;height:34px;border-radius:2px 2px 4px 4px;background:linear-gradient(90deg,#fff7 0 18%,#fff0 42%,#0000 62%,#0003),linear-gradient(#f0d59a 0 30%,#3d2b2b 30%)}
   .tool.wand::before{left:-5px;top:-4px;width:10px;height:26px;border-radius:5px;background:repeating-linear-gradient(#3d2b2b 0 2px,#7a5546 2px 4px)}
   .tool.wand::after{left:-2px;top:22px;width:4px;height:44px;border-radius:2px;background:linear-gradient(90deg,#75605c,#3d2b2b 60%)}
-  .tool.curler::before{left:-20px;top:-5px;width:40px;height:14px;border:4px solid #b4b6c4;border-top-color:#d5d7e2;border-bottom:0;border-radius:20px 20px 0 0/14px 14px 0 0}
-  .tool.curler::after{left:-3px;top:7px;width:6px;height:44px;border-radius:3px;background:linear-gradient(90deg,#e4e5ee,#a9abb8 55%,#8a8c9b)}
   .spark{color:#fff;font-size:16px;line-height:1;margin:-8px 0 0 -8px;text-shadow:0 0 6px #f47fa6,0 0 2px #f47fa6}
   /* 場面えらび */
   #sSel{max-height:min(88%,calc(100% - 116px))}
@@ -283,7 +282,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261217c"></script>
+<script src="scenes.js?v=20261217d"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -352,7 +351,6 @@ function soft(m,L,h,blur,color,alpha){
   fuzzPoly("lid"+m(0)+(L===LTC)+h,P,blur,color,alpha);
 }
 // 点をつないだ形を、ふちをぼかしてぬる（乗算）
-function softPoly(P,blur,color,alpha){ g.save(); g.globalCompositeOperation="multiply"; fuzzPoly("poly"+P[0],P,blur,color,alpha); g.restore(); }
 // くちびる。合わせ目は、元の絵の口の線（466,847 → 514,853 → 562,847）にそろえる
 function mouthR(){ g.bezierCurveTo(480,852,498,851.4,507,853); g.quadraticCurveTo(514,854,521,852.8); g.bezierCurveTo(530,851.2,548,852,560,848.5); }
 function mouthL(){ g.bezierCurveTo(548,852,530,851.2,521,852.8); g.quadraticCurveTo(514,854,507,853); g.bezierCurveTo(498,851.4,480,852,468,848.5); }
@@ -430,20 +428,6 @@ function draw(L, blink){
   if(L.base) blob(512,680,330,400,"#fff3ea",0.32*Math.min(0.5,ba),"screen");
   if(ba>0.6){ const k=(ba-0.6)/0.4;                                // 厚ぬり: 顔だけ白くうき、首との色の差が出る
     g.save(); g.globalAlpha=0.62*k; g.fillStyle="#fffdfb"; g.fillRect(230,W?270:350,564,700); g.globalAlpha=1; g.drawImage(features(blink),0,0); g.restore(); }
-  // --- 凹凸（ノーズシャドウ・シェーディング・涙袋・ハイライト）---
-  const SH="#d6ae98";
-  if(L.nose) for(const m of SIDES){ const a=L.nose/1.1, r=m(0)===0?-0.2:0.2;   // 眉頭の下のくぼみ→鼻の横へ、すっと
-    haze(m(474),606,22,40,SH,0.13*a,"multiply",r);
-    softPoly([[m(474),596],[m(484),640],[m(490),700],[m(491),748],[m(484),780],[m(494),788],[m(501),750],[m(500),700],[m(496),640],[m(488),596]],16,SH,0.27*a);
-    if(m(0)===0) haze(512,799,26,9,SH,0.22*a); }
-  if(L.shade) bake("shade",L.shade.toFixed(2),()=>{ for(const m of SIDES) for(let i=11;i<FACE.length;i++){ const p=FACE[i]; haze(m(p[0]-6),p[1]+4,56,56,SH,Math.min(0.6,0.19*L.shade)); } });   // 輪郭の線の上に丸をならべて、顔の形どおりに
-  if(L.namida) for(const m of SIDES){ const a=L.namida;                        // 涙袋: 上に明るい色、下に細い影、細かいラメ
-    blob(m(380),728,44,10,"#f0b9a4",0.42*a); blob(m(380),726,38,6,"#fff6ee",0.65*a,"screen"); haze(m(380),739,44,6,"#b9826c",0.42*a);
-    g.save(); g.fillStyle="#fff8ea"; for(const q of [[352,725,1.6],[364,727,2.0],[377,729,2.6],[390,727,1.7],[401,728,2.1],[371,733,1.3],[385,733,1.3]]){ g.globalAlpha=0.8*Math.min(1,a); g.beginPath(); g.arc(m(q[0]),q[1],q[2],0,Math.PI*2); g.fill(); } g.restore(); }
-  if(L.hi){ const a=0.6*L.hi, W="#ffffff", R="#f3cdb8";                       // ハイライト: まわりにうすい色をしいてから光らせる（白い肌でも、ツヤに見えるように）
-    haze(512,694,30,116,R,0.4*a); haze(512,612,10,28,W,0.95*a,"screen"); haze(512,712,9,62,W,a,"screen"); haze(512,768,9,10,W,a,"screen");
-    for(const m of SIDES){ const r=m(0)===0?0.32:-0.32; haze(m(456),657,12,10,W,a,"screen"); haze(m(326),756,92,46,R,0.7*a,"multiply",r); haze(m(322),747,62,22,W,a,"screen",r); }
-    haze(514,833,26,10,R,0.6*a); haze(514,832,14,5,W,a,"screen"); haze(512,924,48,26,R,0.5*a); haze(512,922,30,14,W,0.8*a,"screen"); }
   if(L.glow){ blob(322,738,52,17,"#ffffff",0.7,"screen",0.3); blob(702,738,52,17,"#ffffff",0.7,"screen",-0.3); blob(512,700,7,46,"#ffffff",0.55,"screen"); }
 
   // --- チーク（ほおの高い所から、ほお骨に沿ってぼかす）---
@@ -522,12 +506,12 @@ function draw(L, blink){
       else g.moveTo(m(T[0][0]-3-ln*3),T[0][1]+(blink?-1:5));
       lidFwd(m,T,-d,false); lidBack(m,B,0); if(wing) g.quadraticCurveTo(m(291),676,m(275),664); g.closePath(); g.fill(); g.restore();
     }
-    if(mk || L.curl){                                             // まつ毛。ナチュラル=1本ずつ／ボリューム=先が合わさった束。ビューラーで上向きになる
-      const vol=!!L.lashVol, up=L.curl?1.05:vol?0.75:0.5, C=mk?LASH:INK; g.save();
-      if(mk){ g.fillStyle=hexA(C,vol?0.4:0.2); g.save(); g.globalCompositeOperation="multiply"; g.beginPath(); lidFwd(m,E,0,true); lidBack(m,blink?B:BB,0); g.closePath(); g.fill(); g.restore(); }   // 根もとにも、液がつく
-      g.fillStyle=hexA(C,mk?0.88:0.85);
-      if(vol) lashes(m,blink,{n:8,len:34,w:2.9,a:0.02,b:0.84,up,tuft:3,gap:0.02}); else lashes(m,blink,{n:mk?15:11,len:mk?28:24,w:mk?2.5:2.1,a:0.02,b:0.86,up,cut:0.26});
-      if(mk&&!blink) for(const e of [[318,701],[329,709],[341,715],[354,719],[368,722],[384,723],[400,722]]) lash(m,e[0],e[1],-5+(e[0]-318)*0.07,vol?9:6.5,1.6);
+    if(mk){                                             // まつ毛。ナチュラル=1本ずつ／ボリューム=先が合わさった束
+      const vol=!!L.lashVol, up=vol?0.75:0.5, C=LASH; g.save();
+      g.fillStyle=hexA(C,vol?0.4:0.2); g.save(); g.globalCompositeOperation="multiply"; g.beginPath(); lidFwd(m,E,0,true); lidBack(m,blink?B:BB,0); g.closePath(); g.fill(); g.restore();   // 根もとにも、液がつく
+      g.fillStyle=hexA(C,0.88);
+      if(vol) lashes(m,blink,{n:8,len:34,w:2.9,a:0.02,b:0.84,up,tuft:3,gap:0.02}); else lashes(m,blink,{n:15,len:28,w:2.5,a:0.02,b:0.86,up,cut:0.26});
+      if(!blink) for(const e of [[318,701],[329,709],[341,715],[354,719],[368,722],[384,723],[400,722]]) lash(m,e[0],e[1],-5+(e[0]-318)*0.07,vol?9:6.5,1.6);
       g.restore(); }
   }
   if(W) putOn(L.wear);
@@ -663,7 +647,7 @@ function dropTool(){ if(slideTool){ slideTool.remove(); slideTool=null; } }
 function stroke(it,opt){
   const f=FX[it.key]; if(!f || !app.animate) return;
   const cr=cv.getBoundingClientRect(), ar=app.getBoundingClientRect(), k=cr.width/1024, P=(x,y)=>[cr.left-ar.left+x*k, cr.top-ar.top+y*k];
-  const rot=(f.tool==="sponge"||f.tool==="curler")?0:-32, D=f.segs.length>1?300:420;
+  const rot=f.tool==="sponge"?0:-32, D=f.segs.length>1?300:420;
   f.segs.forEach((g4,n)=>{ const a=P(g4[0],g4[1]), b=P(g4[2],g4[3]), T=(p,r,s)=>`translate(${p[0]}px,${p[1]}px) rotate(${r}deg) scale(${s})`;
     if(f.tool!=="none"){ const d=document.createElement("div"); d.className="tool "+f.tool; if(opt&&opt.sw) d.style.setProperty("--c",opt.sw); app.appendChild(d);
       d.animate([{transform:T(a,rot,.6),opacity:0},{transform:T(a,rot,1),opacity:1,offset:.18},{transform:T(b,rot+8,1),opacity:1,offset:.8},{transform:T(b,rot+8,.8),opacity:0}],{duration:D,delay:n*D*0.85,easing:"ease-in-out",fill:"backwards"}).onfinish=()=>d.remove(); }
@@ -686,7 +670,7 @@ function pick(it,idx){
 function judge(){
   const s=scene(), tg=tags(), h=hana(), good=[], bad=[]; let rank, smudge=false;
   const hit=s.ng.filter(n=>tg.has(n.tag));
-  // 光る物や涙袋も、ごくうすくなら、仕事の場でも即アウトにはしない（お葬式だけは別）
+  // 光る物も、ごくうすくなら、仕事の場でも即アウトにはしない（お葬式だけは別）
   const faint=s.quiet?[]:FAINT.filter(k=>has(k)&&amount(k)<0.3&&hit.some(n=>n.tag===k)); for(const k of faint) hit.splice(hit.findIndex(n=>n.tag===k),1);
   if(!has("base")) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
   if(has("base")&&amount("base")>0.85) bad.push("ファンデが厚すぎて、顔だけ白く浮いていた");
@@ -701,13 +685,12 @@ function judge(){
     if(sel.conceal==null){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
     if(amount("base")<0.25){ bad.push("ファンデがうすくて、肌の赤みがすけていた"); drop(); }
     if(amount("base")>0.7){ bad.push("ファンデが少し厚くて、首との色の差が見えた"); drop(); }
-    for(const k in AMT) if(AMT[k].over && has(k) && amount(k)>AMT[k].over[0] && !(AMT[k].skip||[]).includes(s.key)){ bad.push(AMT[k].over[1]); drop(); }   // 入れすぎて、かえって変に見える
     if(!has("brow")){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
     if(!has("lip") && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
     s.need.concat(ev&&ev.need?[ev.need]:[]).forEach(n=>{ if(!tg.has(n.tag)){ bad.push(n.why); drop(); } });
     const wet=s.wet||(ev&&ev.wet);
-    if(wet && (sel.mascara!=null || sel.liner!=null)){          // 涙・汗の出る場面: マスカラやアイラインは、落ちにくいタイプでないと、にじむ
-      if(sel.wp==null){ bad.push(wet.bad); drop(); smudge=true; } else good.push(wet.good); }
+    if(wet && sel.mascara!=null){                               // 涙・汗の出る場面: マスカラは、落ちにくいものでないと、にじむ
+      if(!tg.has("wp")){ bad.push(wet.bad); drop(); smudge=true; } else good.push(wet.good); }
     (s.soft||[]).forEach(n=>{ if(tg.has(n.tag)){ bad.push(n.why); drop(); } });
     if(tg.has("puffy") && !s.noPuffy){ bad.push("ピンクのまぶたが、少しはれぼったく見えた"); drop(); }
     if(h<s.good){                                                 // 華やかさが足りない時は、何を足せたかも言う
@@ -715,7 +698,6 @@ function judge(){
       bad.push((s.quiet ? (rank==="weak"?"顔のととのえ方が、だいぶ足りない":"顔のととのえ方が、あと少し足りない") : (rank==="weak"?"華やかさが、だいぶ足りない":"華やかさが、あと少し足りない"))+(can.length?"（"+can.join("・")+" などを足せた）":"（色や濃さを一段上げられた）"));
     }
     s.plus.forEach(p=>{ if(tg.has(p.tag)) good.push(p.why); });
-    if(sel.curl!=null && sel.mascara!=null) good.push("ビューラーで上げてからマスカラをぬったので、目がぱっちり");
     if(rank==="best") good.unshift(s.quiet?"この場にちょうどいい、ひかえめなメイク":"この場にちょうどいい華やかさ");
   }
   return {rank,good,bad,h,smudge};
