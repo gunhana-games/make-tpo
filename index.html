@@ -143,7 +143,6 @@
   .cell canvas{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0002;display:block;margin-bottom:4px;background:#fbd7e3}
   .cell i{position:absolute;right:0;top:-6px;font-style:normal;font-size:26px;line-height:1;font-weight:700;color:var(--pink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
   .cell i.out{color:#7b7486}
-  #mOk{position:absolute;top:0;bottom:0;display:none;box-sizing:border-box;border:2px solid var(--ink);border-radius:99px;opacity:.6}
   #askEv{display:none;background:#fff1cf;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5}
   #askEv b{display:block;font-size:11px;color:#a8741a}
   #askEv small{color:var(--sub)}
@@ -204,7 +203,7 @@
   <button id="mute" aria-label="音のオン・オフ">♪</button>
 
   <div id="hud">
-    <div class="col"><div id="sname"></div><div id="meter"><i></i><u id="mOk"></u></div><div id="mlab">華やかさ</div></div>
+    <div class="col"><div id="sname"></div><div id="meter"><i></i></div><div id="mlab">華やかさ</div></div>
     <div id="time">出発まで<b>0</b>分</div>
     <button id="go">出かける</button>
   </div>
@@ -622,9 +621,6 @@ function refresh(){
   if(on&&it.opts.length===1){ const n=document.createElement("span"); n.className="note"; n.textContent=it.info; box.appendChild(n); }
   $("sname").textContent=s.name; $("time").querySelector("b").textContent=left; $("time").classList.toggle("low",left<=2);
   meter();
-  const mo=$("mOk"), known=!!store.seen[s.key];                   // 一度遊んだ場面は、「ちょうどいい幅」をわくで見せる
-  mo.style.display=known?"block":"none"; mo.style.left=(s.good/16*100)+"%"; mo.style.width=((Math.min(16,s.max)-s.good)/16*100)+"%";
-  $("mlab").textContent=known?"華やかさ（わくの中が◎）":"華やかさ";
 }
 function meter(){ $("meter").firstElementChild.style.width=Math.min(100,hana()/16*100)+"%"; }
 // スライダー: 動かしている間、顔・華やかさのバー・道具がいっしょに動く
