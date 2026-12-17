@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
   /* 書体: Zen Maru Gothic（SIL OFL 1.1）から、使う文字だけを取り出したもの。作り直しは tools/build_font.py */
-  @font-face{font-family:"TpoMaru";font-weight:500;font-display:swap;src:url(fonts/maru-500.woff2?v=1) format("woff2")}
-  @font-face{font-family:"TpoMaru";font-weight:700;font-display:swap;src:url(fonts/maru-700.woff2?v=1) format("woff2")}
-  @font-face{font-family:"TpoMaru";font-weight:900;font-display:swap;src:url(fonts/maru-900.woff2?v=1) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:500;font-display:swap;src:url(fonts/maru-500.woff2?v=2) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:700;font-display:swap;src:url(fonts/maru-700.woff2?v=2) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:900;font-display:swap;src:url(fonts/maru-900.woff2?v=2) format("woff2")}
   :root{ --ink:#6b3f50; --sub:#8a5a6a; --pink:#e98aa6; --line:#e3b6c4; --paper:#fffaf8; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"TpoMaru","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-weight:500;background:#f3c9d6;color:var(--ink)}
@@ -102,6 +102,13 @@
   #mute{position:absolute;left:10px;top:72px;z-index:5;width:36px;height:36px;border-radius:50%;border:0;background:#fffc;box-shadow:0 2px 6px #0002;font-size:17px;line-height:1;padding:0}
   /* はじめて遊ぶ人への、ひとことの案内（コスメえらびの列のすぐ上） */
   .opt.lack{opacity:.45}
+  #amt{display:none;align-items:center;gap:10px;height:42px;padding:4px 14px 0;font-size:12px;font-weight:700;color:var(--sub);flex:none}
+  #amt input{flex:1;min-width:0;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer;outline-offset:2px}
+  #amt input::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,#fff,var(--c,#e98aa6));border:1px solid var(--line)}
+  #amt input::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,#fff,var(--c,#e98aa6));border:1px solid var(--line)}
+  #amt input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;background:#fff;border:4px solid var(--pink);box-shadow:0 2px 6px #a0506a55}
+  #amt input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--pink);box-shadow:0 2px 6px #a0506a55}
+  #amt input:active::-webkit-slider-thumb{transform:scale(1.15)}
   #coach{position:absolute;left:12px;right:12px;bottom:calc(204px + env(safe-area-inset-bottom));z-index:4;display:none;text-align:center;pointer-events:none}
   #coach span{position:relative;display:inline-block;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px #0003;animation:bob 1.6s ease-in-out infinite}
   #coach span::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
@@ -192,6 +199,7 @@
 
   <div id="panel">
     <div id="info"></div>
+    <div id="amt"><span id="amtA"></span><input type="range" id="rng" min="0" max="100" step="1" aria-label="濃さ"><span id="amtB"></span></div>
     <div id="opts"></div>
     <div id="cats"></div>
   </div>
@@ -251,7 +259,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261216c"></script>
+<script src="scenes.js?v=20261217"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -264,7 +272,7 @@ function blob(x,y,rx,ry,color,alpha,op,rot){
   g.save(); g.globalCompositeOperation = op||"multiply"; g.translate(x,y); if(rot) g.rotate(rot); g.scale(rx,ry);
   const gr = g.createRadialGradient(0,0,0,0,0,1);
   gr.addColorStop(0,color); gr.addColorStop(0.5,hexA(color,0.7)); gr.addColorStop(1,hexA(color,0));
-  g.globalAlpha = alpha; g.fillStyle = gr; g.beginPath(); g.arc(0,0,1,0,Math.PI*2); g.fill(); g.restore();
+  g.globalAlpha = Math.min(1,alpha); g.fillStyle = gr; g.beginPath(); g.arc(0,0,1,0,Math.PI*2); g.fill(); g.restore();
 }
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
 const SIDES = [x=>x, x=>1024-x];                         // 左目側（絵の左）と、その左右反転
@@ -306,7 +314,7 @@ function fuzz(key,x,y,w,h,blur,color,alpha,path){
     const rgb=parseInt(color.slice(1),16); for(let i=0;i<n;i++){ q[i*4]=rgb>>16; q[i*4+1]=(rgb>>8)&255; q[i*4+2]=rgb&255; q[i*4+3]=a[i]+0.5; }
     t.putImageData(d,0,0); FUZZ[key]=c;
   }
-  g.save(); g.globalAlpha=alpha; g.drawImage(c,x,y); g.restore();
+  g.save(); g.globalAlpha=Math.min(1,alpha); g.drawImage(c,x,y); g.restore();
 }
 function fuzzPoly(key,P,blur,color,alpha){
   const X=P.map(p=>p[0]), Y=P.map(p=>p[1]), x=Math.min(...X), y=Math.min(...Y);
@@ -328,18 +336,27 @@ function lipUp(){ g.beginPath(); g.moveTo(466,847); g.bezierCurveTo(484,841,499,
   g.bezierCurveTo(525,837,540,841,558,847); g.quadraticCurveTo(512,854,466,847); g.closePath(); }
 function lipLow(){ g.beginPath(); g.moveTo(470,848); g.quadraticCurveTo(512,855,554,848); g.bezierCurveTo(544,876,480,876,470,848); g.closePath(); }
 
+// 目・まゆ・口だけを、ふちをぼかして抜き出した絵（厚ぬりの白が、目や口にかからないように上へ重ねる）
+const FEAT={};
+function features(blink){ const key=blink?1:0; if(FEAT[key]) return FEAT[key];
+  const c=document.createElement("canvas"); c.width=1024; c.height=1536; const t=c.getContext("2d",{willReadFrequently:true});
+  for(const [x,y,rx,ry] of [[372,662,112,92],[652,662,112,92],[370,556,118,42],[654,556,118,42],[512,855,74,36],[512,788,26,22]]){
+    t.save(); t.translate(x,y); t.scale(rx,ry); const q=t.createRadialGradient(0,0,0,0,0,1); q.addColorStop(0,"#000"); q.addColorStop(0.72,"#000"); q.addColorStop(1,"#0000"); t.fillStyle=q; t.fillRect(-1,-1,2,2); t.restore(); }
+  t.globalCompositeOperation="source-in"; t.drawImage(blink?imgClose:imgOpen,0,0,1024,1536); return FEAT[key]=c; }
 function draw(L, blink){
   g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation="source-over"; g.globalAlpha=1; g.lineCap="round"; g.lineJoin="round";
   g.drawImage(blink?imgClose:imgOpen,0,0,1024,1536);
 
   g.save(); faceClip(); g.clip();
   // --- 素肌のむら（下地・ファンデーション・コンシーラーでかくれる）---
-  const cover = L.base ? 0.15 : 1, under = L.conceal ? 0 : (L.base?0.45:1);
+  const ba=L.base||0, cover = 1-0.85*Math.min(1,ba/0.5), under = L.conceal ? 0 : 1-0.55*Math.min(1,ba/0.5);
   blob(296,792,58,40,"#f29a8c",0.42*cover); blob(722,786,52,38,"#f29a8c",0.36*cover);                 // ほおの外側の赤み
     blob(376,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1)); blob(648,738,56,11,"#cdbbe0",0.42*under*(L.kumaBad?2:1));                  // クマ
   if(!L.conceal){ blob(640,892,6,6,"#e0584e",L.base?0.5:0.95); blob(426,470,5,5,"#e0584e",L.base?0.4:0.8); }  // ニキビあと
   if(!L.powder){ blob(512,455,120,34,"#ffffff",L.base?0.6:0.75,"screen"); blob(512,762,12,16,"#ffffff",L.base?0.6:0.75,"screen"); } // テカリ
-  if(L.base) blob(512,680,330,400,"#fff3ea",0.16,"screen");
+  if(L.base) blob(512,680,330,400,"#fff3ea",0.32*Math.min(0.5,ba),"screen");
+  if(ba>0.6){ const k=(ba-0.6)/0.4;                                // 厚ぬり: 顔だけ白くうき、首との色の差が出る
+    g.save(); g.globalAlpha=0.62*k; g.fillStyle="#fffdfb"; g.fillRect(230,350,564,620); g.globalAlpha=1; g.drawImage(features(blink),0,0); g.restore(); }
   // --- 凹凸（ノーズシャドウ・シェーディング・涙袋・ハイライト）---
   const SH="#d6ae98";
   if(L.nose) for(const m of SIDES){ const r=m(0)===0?-0.2:0.2;   // 眉頭の下のくぼみ→鼻の横へ、すっと
@@ -371,17 +388,19 @@ function draw(L, blink){
       g.save(); g.beginPath();                                   // まつ毛の帯より上だけにぬる（はしは遠くに置いて、切れ目を見せない）
       g.moveTo(m(200),blink?690:700); lidFwd(m,T,5,false); g.lineTo(m(500),blink?676:650); g.lineTo(m(500),520); g.lineTo(m(200),520); g.closePath(); g.clip();
       g.globalCompositeOperation="multiply";
-      soft(m,T,blink?50:25,blink?12:8,L.shadow[0],0.75);          // まぶた全体に、うすい色
-      soft(m,T,blink?20:10,blink?7:4.5,L.shadow[1],0.6);          // まつ毛のきわに、こい色
+      const sa=L.shadowA==null?1:L.shadowA;
+      for(const q of [Math.min(1,sa),sa-1]) if(q>0){               // まん中より濃い分は、もう1回重ねる
+      soft(m,T,blink?50:25,blink?12:8,L.shadow[0],0.75*q);          // まぶた全体に、うすい色
+      soft(m,T,blink?20:10,blink?7:4.5,L.shadow[1],0.6*q); }          // まつ毛のきわに、こい色
       g.restore();
-      if(!blink) blob(m(318),702,20,7,L.shadow[1],0.35,"multiply",m(0)===0?0.5:-0.5);   // 下まぶたの目じり側
+      if(!blink) blob(m(318),702,20,7,L.shadow[1],0.35*sa,"multiply",m(0)===0?0.5:-0.5);   // 下まぶたの目じり側
     }
     if(L.glitter){
-      blob(m(372),blink?672:604,56,13,"#e8a24e",L.glitterMany?0.5:0.3);   // ラメの下に、うすい金色（白い肌でも粒が見えるように）
-      seed = 7; const n = L.glitterMany?46:18;
+      blob(m(372),blink?672:604,56,13,"#e8a24e",0.15+0.4*L.glitterN);   // ラメの下に、うすい金色（白い肌でも粒が見えるように）
+      seed = 7; const n = Math.round(4+70*L.glitterN);
       g.fillStyle=L.glitter;
       for(let i=0;i<n;i++){
-        const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.22, q=big?3.6+rnd()*1.6:1.3+rnd()*1.3;
+        const t=0.12+0.72*rnd(), p=lidPt(T,t), off=(blink?10+rnd()*44:5+rnd()*13), px=m(p[0]), py=p[1]-off, big=rnd()<0.22, q=(big?3.6+rnd()*1.6:1.3+rnd()*1.3)*(0.75+0.5*L.glitterN);
         g.globalAlpha=0.65+rnd()*0.35; g.beginPath();
         if(big){ g.moveTo(px,py-q*2); g.lineTo(px+q*0.4,py-q*0.4); g.lineTo(px+q*2,py); g.lineTo(px+q*0.4,py+q*0.4); g.lineTo(px,py+q*2); g.lineTo(px-q*0.4,py+q*0.4); g.lineTo(px-q*2,py); g.lineTo(px-q*0.4,py-q*0.4); }
         else g.arc(px,py,q,0,Math.PI*2);
@@ -409,12 +428,12 @@ function draw(L, blink){
   if(L.lip){
     g.save(); g.globalCompositeOperation="multiply"; g.fillStyle=hexA(L.lip[0],L.lip[1]);
     [lipUp,lipLow].forEach((p,i)=>{ const f=()=>{ p(); g.fill(); }; fuzz("lip"+i,464,835,96,44,3,L.lip[0],L.lip[1],f); f(); }); g.restore();
-    blob(512,852,28,6,L.lip[0],0.3);                              // 内側をこく
+    blob(512,852,28,6,L.lip[0],0.3*Math.min(1,L.lip[1]*1.5));                              // 内側をこく
     g.strokeStyle="rgba(120,45,60,.75)"; g.lineWidth=2.6;
     g.beginPath(); g.moveTo(464,845); g.quadraticCurveTo(488,852,508,851); g.moveTo(516,851); g.quadraticCurveTo(536,852,560,845); g.stroke();
     g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(506,862,4,1.6,0,0,Math.PI*2); g.ellipse(522,861.5,3.4,1.5,0,0,Math.PI*2); g.fill();
   }
-  if(L.gloss){ if(!L.lip) blob(512,856,40,15,"#f0808e",0.6); blob(512,863,26,6.5,"#ffffff",1.3*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",L.gloss,"screen"); }
+  if(L.gloss){ if(!L.lip) blob(512,856,40,15,"#f0808e",0.85*L.gloss); blob(512,863,26,6.5,"#ffffff",1.3*L.gloss,"screen"); blob(520,842,12,2.5,"#ffffff",L.gloss,"screen"); }
   g.restore();
 
   // --- 涙や汗で、目もとがにじんだ時（結果の画面だけ）---
@@ -469,6 +488,10 @@ let sceneNo = 0, sel = {}, curCat = 0, ready = 0, playing = false, lastRank = nu
 let round = [0], rpos = 0;                                         // 1周 = 場面3つ。round は場面の番号のならび、rpos は今いる位置
 const ROUND = 3;
 const scene = () => SCENES[sceneNo];
+// 濃さ（0〜1）。スライダーのあるコスメ（scenes.js の AMT）だけ。のせた時は、まん中の 0.5 から始まる
+let amt = {};
+const amount = k => amt[k]==null?0.5:amt[k];
+const has = k => sel[k]!=null && (!AMT[k] || amount(k)>=0.06);      // スライダーをいちばん下まで下げたら、ぬっていないのと同じ
 const limit = () => scene().time + ((ev&&ev.dt)||0);               // 出発までの時間（ハプニングでのびちぢみする）
 // 場面ごとの最高評価と、「一度遊んだ」しるしを、このブラウザに残す
 const ORDER = ["out","weak","ok","best"];
@@ -487,10 +510,10 @@ function pickEvent(){ const s=scene(); if(!store.seen[s.key] || Math.random()<0.
   const c=EVENTS.filter(e=>!(e.skip&&e.skip(s))); return c[Math.floor(Math.random()*c.length)]||null; }
 
 // えらんだコスメ → 絵に渡す形・華やかさ・使った時間
-function look(){ const L={}; for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o) Object.assign(L,o.look); } return Object.assign(L,(ev&&ev.look)||{},extra); }
-function hana(){ let h=0; for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o) h+=o.hana; } return h; }
+function look(){ const L={}; for(const it of ITEMS){ const o=it.opts[sel[it.key]], A=AMT[it.key]; if(o&&has(it.key)) Object.assign(L,A?A.look(o,amount(it.key)):o.look); } return Object.assign(L,(ev&&ev.look)||{},extra); }
+function hana(){ let h=0; for(const it of ITEMS){ const o=it.opts[sel[it.key]], A=AMT[it.key]; if(o&&has(it.key)) h+=A?A.hana(o,amount(it.key)):o.hana; } return h; }
 function used(){ let t=0; for(const it of ITEMS) if(sel[it.key]!=null) t+=it.min; return t; }
-function tags(){ const s=new Set(); for(const it of ITEMS){ const o=it.opts[sel[it.key]]; if(o&&o.tags) o.tags.forEach(t=>s.add(t)); } return s; }
+function tags(){ const s=new Set(); for(const it of ITEMS){ const o=it.opts[sel[it.key]], A=AMT[it.key], t=o&&has(it.key)&&(A?A.tags(o,amount(it.key)):o.tags); if(t) t.forEach(t=>s.add(t)); } return s; }
 function redraw(blink){ if(ready>=2) draw(look(), !!blink); }
 
 // ---- 音 ----
@@ -524,7 +547,7 @@ function setPlay(on){ playing=on; app.classList.toggle("idle",!on); if(!on){ $("
 
 function openAsk(keep){
   clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove();   // 結果の音と紙ふぶきを、次の画面に持ちこまない
-  const s=scene(); if(!keep) ev=pickEvent(); setPlay(false); app.classList.remove("out"); sel={}; extra={}; curCat=0; redraw(); app.style.background=s.bg;
+  const s=scene(); if(!keep) ev=pickEvent(); setPlay(false); app.classList.remove("out"); sel={}; amt={}; extra={}; curCat=0; redraw(); app.style.background=s.bg;
   $("askNo").textContent=round.length>1?`${rpos+1} / ${round.length}`:"えらんだ場面"; $("askName").textContent=s.name; $("askText").textContent="「"+s.ask+"」";
   $("askEv").style.display=ev?"block":"none"; if(ev) $("askEv").innerHTML=`<b>今日のハプニング</b>${ev.name}<br><small>${ev.note}</small>`;
   $("askTime").innerHTML=`出発まで <b>${limit()}分</b>。時間いっぱい使わなくてもいい。足しすぎにも気をつけて。`;
@@ -550,17 +573,36 @@ function refresh(){
     if(l<cs.scrollLeft) cs.scrollTo({left:l-12,behavior:"smooth"});
     else if(r>cs.scrollLeft+cs.clientWidth) cs.scrollTo({left:r-cs.clientWidth+12,behavior:"smooth"}); }
   $("info").textContent=`${it.name}（${it.min}分）… ${it.info}`;
+  const A=AMT[it.key], on=A&&sel[it.key]!=null; $("amt").style.display=on?"flex":"none"; $("info").style.display=on?"none":"block";
+  if(on){ $("rng").value=Math.round(amount(it.key)*100); $("amt").style.setProperty("--c",it.opts[sel[it.key]].sw||A.color||"#e98aa6"); const lb=A.lab||["うすく","こく"]; $("amtA").textContent=lb[0]; $("amtB").textContent=lb[1]; }
   const box=$("opts"); box.innerHTML="";
   const mk=(label,idx,o)=>{ const b=document.createElement("button"); b.className="opt"+((sel[it.key]==null?-1:sel[it.key])===idx?" on":"")+(idx>=0&&sel[it.key]==null&&left<it.min?" lack":"");
     if(o&&o.sw){ const w=document.createElement("span"); w.className="sw"; w.style.background=o.sw; b.appendChild(w); }
     b.appendChild(document.createTextNode(label)); b.onclick=()=>pick(it,idx); box.appendChild(b); };
   mk("なし",-1); it.opts.forEach((o,i)=>mk(o.name,i,o));
   $("sname").textContent=s.name; $("time").querySelector("b").textContent=left; $("time").classList.toggle("low",left<=2);
-  $("meter").firstElementChild.style.width=Math.min(100,hana()/16*100)+"%";
+  meter();
   const mo=$("mOk"), known=!!store.seen[s.key];                   // 一度遊んだ場面は、「ちょうどいい幅」をわくで見せる
   mo.style.display=known?"block":"none"; mo.style.left=(s.good/16*100)+"%"; mo.style.width=((Math.min(16,s.max)-s.good)/16*100)+"%";
   $("mlab").textContent=known?"華やかさ（わくの中が、ちょうどいい）":"華やかさ";
 }
+function meter(){ $("meter").firstElementChild.style.width=Math.min(100,hana()/16*100)+"%"; }
+// スライダー: 動かしている間、顔・華やかさのバー・道具がいっしょに動く
+let slideT=0, slideRaf=0, slideTool=null;
+function slide(){
+  const it=ITEMS[curCat]; if(!AMT[it.key]||sel[it.key]==null) return;
+  amt[it.key]=$("rng").value/100;
+  if(!slideRaf) slideRaf=requestAnimationFrame(()=>{ slideRaf=0; redraw(); meter(); follow(it); });
+}
+function follow(it){
+  const f=FX[it.key], cr=cv.getBoundingClientRect(), ar=app.getBoundingClientRect(), k=cr.width/1024, o=it.opts[sel[it.key]]; if(!playing||!o) return;
+  const v=amount(it.key)*f.segs.length*2, n=Math.min(f.segs.length-1,Math.floor(v/2)), q=f.segs[n], u=v-n*2, t=u>1?2-u:u;   // 左右のほおなどを、順に1往復ずつなでる
+  if(!slideTool){ for(const e of app.querySelectorAll(".tool")) e.remove(); slideTool=document.createElement("div"); slideTool.className="tool "+f.tool; app.appendChild(slideTool); }
+  slideTool.style.setProperty("--c",o.sw||"");
+  slideTool.style.transform=`translate(${cr.left-ar.left+(q[0]+(q[2]-q[0])*t)*k}px,${cr.top-ar.top+(q[1]+(q[3]-q[1])*t)*k}px) rotate(${f.tool==="sponge"?0:-32}deg)`;
+  clearTimeout(slideT); slideT=setTimeout(dropTool,350);
+}
+function dropTool(){ if(slideTool){ slideTool.remove(); slideTool=null; } }
 // コスメをのせた所を、その用品の道具（スポンジ・ブラシ・ペンシル・口紅など）がなでて、小さく光る
 function stroke(it,opt){
   const f=FX[it.key]; if(!f || !app.animate) return;
@@ -578,7 +620,7 @@ function pick(it,idx){
   if(idx<0){ if(had){ delete sel[it.key]; SE.off(); } }
   else { if(!had && limit()-used()<it.min){ SE.ng(); const t=$("time"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); say("時間が足りない。どれかを「なし」にもどそう"); return; }
     coachMsg="";
-    sel[it.key]=idx; SE.on(); stroke(it,it.opts[idx]);
+    sel[it.key]=idx; if(!had) amt[it.key]=0.5; SE.on(); stroke(it,it.opts[idx]);
     if(coachStep>=0){ const n=Object.keys(sel).length; coachStep = n>=4 ? 2 : 0; }      /* 1つぬれたら「ほかもえらぼう」、4つぬれたら「出かける」を教える */
     const c=$("c"); c.classList.remove("pon"); void c.offsetWidth; c.classList.add("pon"); }
   redraw(); refresh(); coach();
@@ -588,7 +630,8 @@ function pick(it,idx){
 function judge(){
   const s=scene(), tg=tags(), h=hana(), good=[], bad=[]; let rank, smudge=false;
   const hit=s.ng.filter(n=>tg.has(n.tag));
-  if(sel.base==null) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
+  if(!has("base")) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
+  if(has("base")&&amount("base")>0.85) bad.push("ファンデが厚すぎて、顔だけ白く浮いていた");
   hit.forEach(n=>bad.push(n.why));
   if(ev&&ev.must&&sel[ev.must.key]==null) bad.push(ev.must.why);     // ハプニング: これをしないとアウト
   if(h>s.max) bad.push("全体に盛りすぎて、この場には華やかすぎた");
@@ -597,8 +640,11 @@ function judge(){
     rank = h>=s.good ? "best" : (h>=s.good*0.6 ? "ok" : "weak");
     const drop=()=>{ if(rank==="best") rank="ok"; };
     if(sel.conceal==null){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
-    if(sel.brow==null){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
-    if(sel.lip==null && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
+    if(amount("base")<0.25){ bad.push("ファンデがうすくて、肌の赤みがすけていた"); drop(); }
+    if(amount("base")>0.7){ bad.push("ファンデが少し厚くて、首との色の差が見えた"); drop(); }
+    for(const k in AMT) if(AMT[k].over && has(k) && amount(k)>AMT[k].over[0] && !(AMT[k].skip||[]).includes(s.key)){ bad.push(AMT[k].over[1]); drop(); }   // 入れすぎて、かえって変に見える
+    if(!has("brow")){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
+    if(!has("lip") && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
     s.need.concat(ev&&ev.need?[ev.need]:[]).forEach(n=>{ if(!tg.has(n.tag)){ bad.push(n.why); drop(); } });
     const wet=s.wet||(ev&&ev.wet);
     if(wet && (sel.mascara!=null || sel.liner!=null)){          // 涙・汗の出る場面: マスカラやアイラインは、落ちにくいタイプでないと、にじむ
@@ -616,6 +662,7 @@ function judge(){
   return {rank,good,bad,h,smudge};
 }
 function goOut(){
+  dropTool();
   const s=scene(), r=judge(), R=RANKS[r.rank]; lastRank=r.rank; setPlay(false);
   extra = r.smudge ? {smudge:1} : {}; redraw();
   const th=document.createElement("canvas"); th.width=th.height=300; th.getContext("2d").drawImage(cv,212,350,600,600,0,0,300,300);   // 成績のまとめ用に、この時の顔を小さく取っておく
@@ -721,6 +768,7 @@ $("bAgain").onclick=$("bRound").onclick=()=>{ SE.btn(); if(!bgm||bgm.paused) bgm
 $("bRetry").onclick=()=>{ SE.btn(); openAsk(true); };                 // もう一度は、同じハプニングのまま
 $("bSel").onclick=$("bSel2").onclick=$("bSel3").onclick=()=>{ SE.btn(); openSel(); };
 $("bImg").onclick=()=>{ SE.btn(); saveImage(); };
+$("rng").addEventListener("input",slide); $("rng").addEventListener("change",()=>SE.on());
 $("mute").onclick=()=>{ setMute(!muted); if(!muted) SE.btn(); };
 $("mute").classList.toggle("off",muted);
 $("bShare").onclick=share;
@@ -733,7 +781,7 @@ imgOpen.src="face.webp?v=1"; imgClose.src="face_close.webp?v=1";
 // 行き先の背景は、遊んでいる間に先に読んでおく（着いた時に、絵がおくれて出ないように）
 addEventListener("load",()=>setTimeout(()=>{ for(const s of SCENES){ const i=new Image(); i.src=s.img; } },1500));
 show("sTitle");
-window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
+window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, amt:o=>{ amt=o; redraw(); if(playing) refresh(); }, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
 </script>
 <!-- アクセス解析ここから -->
 <script>window.GH_RESULT_MANUAL = true;</script>

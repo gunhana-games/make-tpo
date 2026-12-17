@@ -24,8 +24,7 @@ window.ITEMS = [
     { name:"ベージュ", hana:1, look:{shadow:["#ead9cc","#b89c8c"]}, sw:"#d9c2b0" },
     { name:"オレンジ", hana:2, look:{shadow:["#f6d3bb","#dd9a72"]}, sw:"#e9a57c", tags:["color"] } ]},
   { key:"glitter", name:"ラメ", min:1, info:"まぶたに光を足す", opts:[
-    { name:"少し", hana:2, look:{glitter:"#fffbe8"}, tags:["glitter"] },
-    { name:"たっぷり", hana:4, look:{glitter:"#ffffff",glitterMany:true}, tags:["glitter","glitterMany"] } ]},
+    { name:"のせる", hana:2, look:{glitter:"#fffbe8"}, tags:["glitter"] } ]},
   { key:"liner", name:"アイライン", min:1, info:"まつ毛のすき間をうめて、目もとをはっきりさせる", opts:[
     { name:"細く", hana:1, look:{liner:0.4} },
     { name:"太く・はね上げ", hana:3, look:{liner:1.2,wing:true}, tags:["wing"] } ]},
@@ -39,8 +38,7 @@ window.ITEMS = [
   { key:"namida", name:"涙袋", min:1, info:"下まぶたのすぐ下に、なじむ色と細かいラメ", opts:[
     { name:"入れる", hana:1, look:{namida:1}, tags:["namida"] } ]},
   { key:"cheek", name:"チーク", min:1, info:"血色を足して、顔を明るく見せる", opts:[
-    { name:"ほんのり", hana:1, look:{cheek:["#f7b3a6",0.24]}, sw:"#f7b3a6", tags:["cheek"] },
-    { name:"こく", hana:3, look:{cheek:["#ff4f7d",0.9]}, sw:"#ff4f7d", tags:["cheekHeavy"] } ]},
+    { name:"のせる", hana:1.5, look:{}, sw:"#f58c96", tags:["cheek"] } ]},
   { key:"lip", name:"リップ", min:1, info:"くちびるに色を足す", opts:[
     { name:"ベージュ", hana:0.5, look:{lip:["#f0b4ac",0.5]}, sw:"#e2a79c", tags:["lipBeige"] },
     { name:"ピンク", hana:1.5, look:{lip:["#f2a0a8",0.7]}, sw:"#ee8fa0" },
@@ -55,8 +53,32 @@ window.ITEMS = [
     { name:"入れる", hana:1, look:{hi:1}, tags:["hi"] } ]}
 ];
 
+/* ================= 濃さ（スライダー）=================
+   a = 0〜1。のせた時は 0.5 から始まる。0.5 が ITEMS に書いた見た目・華やかさと同じになるようにしてある。
+   look = 絵に渡す形／hana = 華やかさ／tags = 濃さで変わるしるし（うすければ、赤いリップも「真っ赤」にならない）
+   over = [これより濃いと, その理由]（◎にならない）／skip = over を見ない場面／lab = スライダーの左右の字 */
+const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), x=p(a), y=p(b); return "#"+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
+const half=a=>a<0.5?2*a:a+0.5;                                       // 0→0、0.5→1、1→1.5
+const much=a=>2*a+Math.max(0,a-0.6)*5;                              // こすぎる所は、見た目ではっきり分かるように、急にこくする
+const keep=(o,f)=>(o.tags||[]).filter(f);
+window.AMT = {
+  base:   { color:"#eec3a6", look:(o,a)=>({base:a}), hana:(o,a)=>a>0.7?(a-0.7)*5:0, tags:()=>[] },
+  brow:   { color:"#8a6250", look:(o,a)=>({...o.look,browA:Math.min(1,o.look.browA*(0.2+1.6*a))}), hana:(o,a)=>o.hana*half(a)+Math.max(0,a-0.6)*2.5,
+            tags:(o,a)=>a>(o.look.browArch?0.3:0.8)?["brow","browHeavy"]:["brow"] },
+  lens:   { look:(o,a)=>{ const l=o.look.lens.slice(), k=Math.min(1,0.1+a*1.1); l[1]*=k/0.65>1?1:k/0.65; l[3]*=Math.min(1.3,half(a)); l[5]*=half(a); return {lens:l}; }, hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,t=>t==="lens"||(t==="lensColor"?a>0.15:a>0.4)) },
+  shadow: { look:(o,a)=>({shadow:o.look.shadow,shadowA:2*a}), hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,()=>a>0.15) },
+  glitter:{ color:"#e8c27a", lab:["少し","たっぷり"], look:(o,a)=>({glitter:a>0.6?"#ffffff":"#fffbe8",glitterN:a}), hana:(o,a)=>4*a, tags:(o,a)=>a>0.65?["glitter","glitterMany"]:["glitter"] },
+  namida: { color:"#e0a48f", look:(o,a)=>({namida:much(a)}), hana:(o,a)=>2*a, tags:o=>o.tags, over:[0.85,"涙袋がこすぎて、目の下がくすんで見えた"], skip:["fes"] },
+  cheek:  { look:(o,a)=>({cheek:[mixHex("#f7b3a6","#ff4f7d",Math.min(1,a*1.1)),0.08+0.82*Math.pow(a,1.6)]}), hana:(o,a)=>3*a, tags:(o,a)=>[a>0.62?"cheekHeavy":"cheek"] },
+  lip:    { look:(o,a)=>{ const c=o.look.lip, red=c[1]>0.9; return {lip:[c[0],Math.min(1,(red?1:c[1]*1.5)*Math.pow(a,red?1.5:1.1))]}; }, hana:(o,a)=>o.look.lip[1]>0.9?4.8*Math.pow(a,1.5):o.hana*half(a), tags:(o,a)=>keep(o,t=>t!=="lipRed"||a>0.6) },
+  gloss:  { color:"#f3a3b4", lab:["少し","たっぷり"], look:(o,a)=>({gloss:1.4*a}), hana:(o,a)=>2*a, tags:o=>o.tags },
+  nose:   { color:"#c79a82", look:(o,a)=>({nose:1.1*much(a)}), hana:(o,a)=>a, tags:()=>[], over:[0.8,"ノーズシャドウがこすぎて、鼻の影がめだった"] },
+  shade:  { color:"#c79a82", look:(o,a)=>({shade:much(a)}), hana:(o,a)=>a, tags:()=>[], over:[0.8,"シェーディングがこすぎて、顔がよごれて見えた"] },
+  hi:     { color:"#ffe9b8", lab:["少し","たっぷり"], look:(o,a)=>({hi:much(a)}), hana:(o,a)=>2*a, tags:o=>o.tags, over:[0.85,"ハイライトが強すぎて、テカって見えた"], skip:["fes"] }
+};
+
 window.SCENES = [
-  { key:"office", name:"出勤", bg:"#dfeaf5", img:"bg_office.jpg", arrive:"会社に着いた。朝のあいさつ。", time:12, good:5, max:7,
+  { key:"office", name:"出勤", bg:"#dfeaf5", img:"bg_office.jpg", arrive:"会社に着いた。朝のあいさつ。", time:12, good:4.5, max:7.5,
     ask:"今日はふつうに会社。きちんとして見えれば十分かな。会議があるから、テカるのはいやだなあ。",
     ng:[
       { tag:"lensHeavy", why:"色もフチも強いカラコンは、職場では不自然" },
@@ -74,7 +96,7 @@ window.SCENES = [
       { who:"同期", best:"なんか今日、感じいいね！", ok:"おはよー。", weak:"寝ぼう？", out:"え、このあと何かあるの？" },
       { who:"後輩", best:"先輩、いつもきれいで、あこがれます！", ok:"おはようございます！", weak:"先輩、おつかれですか…？", out:"（先輩、今日すごいな…）" } ] },
 
-  { key:"interview", name:"就活の面接", bg:"#e3ecf3", img:"bg_interview.jpg", arrive:"面接を受ける会社に着いた。深呼吸して、受付へ。", time:9, good:3.5, max:5.5,
+  { key:"interview", name:"就活の面接", bg:"#e3ecf3", img:"bg_interview.jpg", arrive:"面接を受ける会社に着いた。深呼吸して、受付へ。", time:9, good:3.5, max:6,
     ask:"今日は第一志望の面接…！ おしゃれより、身だしなみ。しっかりした人に見えたいな。",
     ng:[
       { tag:"lens", why:"カラコンは、面接では避けるのが基本" },
@@ -91,7 +113,7 @@ window.SCENES = [
       { who:"人事の人", best:"第一印象、とてもいいですよ。", ok:"どうぞ、おかけください。", weak:"緊張していますか？ 顔色が…。", out:"ええと…会場、まちがえていませんか？" },
       { who:"となりの学生", best:"（この人、できそう…）", ok:"（がんばろう）", weak:"（だいじょうぶかな、この人）", out:"（え、そのメイクで来たの…？）" } ] },
 
-  { key:"date", name:"初デート", bg:"#fde9e4", img:"bg_date.jpg", arrive:"待ち合わせのお店に着いた。先に来て、待っていてくれた。", time:13, good:6, max:9,
+  { key:"date", name:"初デート", bg:"#fde9e4", img:"bg_date.jpg", arrive:"待ち合わせのお店に着いた。先に来て、待っていてくれた。", time:13, good:6, max:9.5,
     ask:"今日は、はじめてのデート。いつもより少しだけ、かわいくしたい。でも、がんばりすぎは見せたくない…！",
     ng:[
       { tag:"lensHeavy", why:"色もフチも強いカラコンは、不自然に見える" },
@@ -110,7 +132,7 @@ window.SCENES = [
       { who:"店員さん", best:"（すてきな二人だなあ）", ok:"ご注文は、お決まりですか？", weak:"ご注文は、お決まりですか？", out:"（お、おう…）ご注文は…？" },
       { who:"親友（あとで報告）", best:"え、最高じゃん！ 次の約束もしたの！？", ok:"ふつうに楽しかったなら、よかったよ。", weak:"もうちょっと気合い入れてもよかったのに〜。", out:"だから、盛りすぎはだめって言ったのに…。" } ] },
 
-  { key:"wedding", name:"結婚式のお呼ばれ", bg:"#fbe6ee", img:"bg_wedding.jpg", arrive:"披露宴の会場に着いた。もう、みんな集まっている。", time:13, good:8, max:12,
+  { key:"wedding", name:"結婚式のお呼ばれ", bg:"#fbe6ee", img:"bg_wedding.jpg", arrive:"披露宴の会場に着いた。もう、みんな集まっている。", time:13, good:7.5, max:11,
     ask:"友だちの結婚式！ 華やかにしたいけど、主役は花嫁さんだからね。たぶん泣いちゃうなあ。",
     wet:{ bad:"感動して泣いたら、目もとがにじんでしまった", good:"泣いても、目もとがくずれなかった" },
     ng:[
@@ -128,7 +150,7 @@ window.SCENES = [
       { who:"友だち", best:"そのメイクいい！ あとで写真とろう！", ok:"ひさしぶり！ 元気だった？", weak:"もうちょっと、おしゃれしてきてもよかったのに。", out:"ちょっと、今日の主役だれだっけ…？" },
       { who:"親せきのおばさま", best:"まあ、上品なおじょうさんね。", ok:"あら、こんにちは。", weak:"お祝いの席なのに、少しさびしいわねえ。", out:"まあ…最近の若い人は…。" } ] },
 
-  { key:"fes", name:"夏の野外フェス", bg:"#dff3f6", img:"bg_fes.jpg", arrive:"海辺の会場に着いた。もう、音が聞こえてくる！", time:13, good:8, max:15,
+  { key:"fes", name:"夏の野外フェス", bg:"#dff3f6", img:"bg_fes.jpg", arrive:"海辺の会場に着いた。もう、音が聞こえてくる！", time:13, good:8, max:13,
     ask:"今日は夏フェス！ 思いきり盛っていい日。でも、汗でくずれるのだけは、いやだなあ。",
     wet:{ bad:"汗で、目もとがにじんでしまった", good:"汗をかいても、目もとがくずれなかった" },
     ng:[],
@@ -143,7 +165,7 @@ window.SCENES = [
       { who:"となりの人", best:"そのメイクかわいいですね！", ok:"（のりのりだ）", weak:"（のりのりだ）", out:"（…出演する人かな？）" },
       { who:"売店の人", best:"おねえさん、きまってるね！ ひとつおまけ！", ok:"はい、かき氷おまち！", weak:"はい、かき氷おまち！", out:"は、はい、かき氷…（すごいな）" } ] },
 
-  { key:"funeral", name:"お葬式", quiet:true, bg:"#e6e6ea", img:"bg_funeral.jpg", arrive:"式場に着いた。しずかに、受付へ向かう。", time:9, good:1, max:3,
+  { key:"funeral", name:"お葬式", quiet:true, bg:"#e6e6ea", img:"bg_funeral.jpg", arrive:"式場に着いた。しずかに、受付へ向かう。", time:9, good:1, max:3.5,
     ask:"今日は、お世話になった方のお葬式なの。失礼のないようにしたい…。",
     ng:[
       { tag:"lensColor", why:"色のついたカラコンは、お葬式では避ける" },
@@ -162,7 +184,7 @@ window.SCENES = [
       { who:"受付の人", best:"本日は、ありがとうございます。", ok:"本日は、ありがとうございます。", weak:"本日は…（少しおつかれのようだ）", out:"……（目をそらす）" },
       { who:"親せき", best:"来てくれて、ありがとうね。", ok:"来てくれて、ありがとうね。", weak:"急だったものね…。", out:"ちょっと…場所を考えなさい。" },
       { who:"お母さん", best:"うん、それでいいのよ。ひかえめで、きちんとしてる。", ok:"うん、だいじょうぶよ。", weak:"もう少しだけ、ととのえてもよかったかもね。", out:"ちょっと！ 今すぐ落としてきなさい！" } ] },
-  { key:"online", name:"オンライン会議", bg:"#e4e9f2", img:"bg_online.jpg", arrive:"カメラをオン。画面に、自分の顔がうつった。", time:10, good:5, max:9, noPuffy:true,
+  { key:"online", name:"オンライン会議", bg:"#e4e9f2", img:"bg_online.jpg", arrive:"カメラをオン。画面に、自分の顔がうつった。", time:10, good:5, max:8, noPuffy:true,
     ask:"今日は家から、取引先とオンライン会議。画面ごしだと、顔色が悪く見えるんだよね…。",
     ng:[
       { tag:"wing", why:"はね上げラインは、仕事の会議には強すぎる" },
@@ -180,7 +202,7 @@ window.SCENES = [
       { who:"上司", best:"うん、画面でも、きちんと見えてるよ。", ok:"じゃあ、始めようか。", weak:"カメラ、暗くない？ 顔色がよくないよ。", out:"ちょっと…今日は取引先だよ…。" },
       { who:"同期", best:"（チャット）今日、顔色いいね！", ok:"（チャット）おつかれー。", weak:"（チャット）寝てないの？", out:"（チャット）どうしたの、そのメイク！？" } ] },
 
-  { key:"matsuri", name:"浴衣で夏祭り", bg:"#f6e7d6", img:"bg_matsuri.jpg", arrive:"お祭りの会場に着いた。屋台のあかりが、きれい。", time:9, good:5, max:8,
+  { key:"matsuri", name:"浴衣で夏祭り", bg:"#f6e7d6", img:"bg_matsuri.jpg", arrive:"お祭りの会場に着いた。屋台のあかりが、きれい。", time:9, good:4.5, max:7,
     ask:"今日は浴衣で夏祭り！ 浴衣に合う、すっきりしたメイクにしたい。暑いから、くずれるのはいやだなあ。",
     wet:{ bad:"汗で、目もとがにじんでしまった", good:"汗をかいても、目もとがくずれなかった" },
     ng:[
@@ -197,7 +219,7 @@ window.SCENES = [
       { who:"屋台のおじさん", best:"おっ、べっぴんさん！ ひとつおまけだ！", ok:"はい、いらっしゃい！", weak:"はい、いらっしゃい！", out:"は、はい、いらっしゃい…。" },
       { who:"すれちがった子ども", best:"おねえさん、きれい！", ok:"（わたあめに夢中）", weak:"（わたあめに夢中）", out:"ママ、あのおねえさん、すごいよ。" } ] },
 
-  { key:"parents", name:"彼の実家へあいさつ", bg:"#efe6da", img:"bg_parents.jpg", arrive:"彼の実家に着いた。玄関で、ご両親がむかえてくれた。", time:11, good:4, max:6.5,
+  { key:"parents", name:"彼の実家へあいさつ", bg:"#efe6da", img:"bg_parents.jpg", arrive:"彼の実家に着いた。玄関で、ご両親がむかえてくれた。", time:11, good:4, max:7,
     ask:"今日は、はじめて彼のご両親に会う日…！ 遊んでいるようには見られたくない。でも、地味すぎるのもいや。",
     ng:[
       { tag:"wing", why:"はね上げラインは、きつく見える" },
