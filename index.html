@@ -34,9 +34,9 @@
   #app.out.stand{--ph:calc(100dvh - min(62%,100dvh - 232px))}
   #app.out.stand #sResult{max-height:min(62%,calc(100dvh - 232px))}
   #app.out.stand #fw{left:0;right:0;top:0;width:auto;height:100%;border:0;border-radius:0;box-shadow:none;background:none;animation:come .5s cubic-bezier(.2,.9,.3,1) both}
-  #app.out.stand canvas#c{--w:calc(max(232px,38dvh)*.92);width:var(--w);height:auto;left:calc(var(--w)*.44);top:calc(var(--w)*-.06);filter:drop-shadow(0 6px 14px #0004)}
+  #app.out.stand canvas#c{--w:calc(max(232px,38dvh)*.82);width:var(--w);height:auto;left:calc(var(--w)*.44);top:calc(var(--w)*-.06);filter:drop-shadow(0 6px 14px #0004)}
   @keyframes come{0%{transform:translateY(26px);opacity:0}100%{transform:none;opacity:1}}
-  #app.out.stand #bub{left:calc(max(232px,38dvh)*.92*.87);right:10px;top:54px}
+  #app.out.stand #bub{left:calc(max(232px,38dvh)*.82*.9);right:10px;top:54px}
   @keyframes mirror{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
   /* 背の低いスマホでは、くちびるが案内のふきだしや下のパネルにかくれないよう、絵を少し上へずらす（くちびる=絵の幅の0.83倍の高さ） */
   canvas#c{position:absolute;top:0;top:clamp(-64px,calc(100dvh - 286px - env(safe-area-inset-bottom) - max(min(100vw,480px),(100dvh - 186px)*2/3)*.83),0px);left:50%;width:max(100%,calc((100vh - 186px)*2/3));width:max(100%,calc((100dvh - 186px)*2/3));height:auto;transform:translateX(-50%);display:block;transition:top .45s cubic-bezier(.2,.9,.3,1)}
