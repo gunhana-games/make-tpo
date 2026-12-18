@@ -283,7 +283,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261218b"></script>
+<script src="scenes.js?v=20261218c"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -593,7 +593,7 @@ function openAsk(keep){
   show("sAsk");
 }
 let coachMsg="", coachT=0, coachStep=-1;                                                  // -1=出さない／0=ほかもおす／1=はじめの1つ／2=出かける／3=色や形をえらぶ
-function coach(){ const c=$("coach"), t=["ほかのコスメもおしてみよう。濃さは棒で変えられるよ","下の列のコスメをおすと、ぬれるよ","いいと思ったら、右上の「出かける」へ","すぐ上の段から、色や形をえらぼう"][coachStep], u=coachMsg||t;
+function coach(){ const c=$("coach"), ck=ITEMS[curCat].key, t=["ほかのコスメもおしてみよう"+(AMT[ck]&&sel[ck]!=null?"。濃さは棒で変えられるよ":""),"下の列のコスメをおすと、ぬれるよ","いいと思ったら、右上の「出かける」へ","すぐ上の段から、色や形をえらぼう"][coachStep], u=coachMsg||t;
   c.style.display=(playing&&u)?"block":"none"; if(u) c.firstElementChild.textContent=u; $("go").classList.toggle("ready",playing&&coachStep===2); }
 function say(t){ coachMsg=t; clearTimeout(coachT); coachT=setTimeout(()=>{ coachMsg=""; coach(); },2600); coach(); }
 function startMake(){ coachMsg=""; coachStep=Object.keys(store.seen).length?-1:1; show(""); $("memo").textContent=(ev?"【"+ev.name+"】"+ev.note+"　":"")+"「"+scene().ask+"」"; setPlay(true); buildCats(); refresh(); coach(); }
@@ -671,7 +671,6 @@ function judge(){
   // 光る物も、ごくうすくなら、仕事の場でも即アウトにはしない（お葬式だけは別）
   const faint=s.quiet?[]:FAINT.filter(k=>has(k)&&amount(k)<0.3&&hit.some(n=>n.tag===k)); for(const k of faint) hit.splice(hit.findIndex(n=>n.tag===k),1);
   if(!has("base")) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
-  if(has("base")&&amount("base")>0.8) bad.push("ファンデが厚すぎて、顔だけ白く浮いていた");
   for(const k in AMT) if(AMT[k].too && has(k) && amount(k)>AMT[k].too[0]) bad.push(AMT[k].too[1]);   // こすぎて、どの場面でも変に見える
   hit.forEach(n=>bad.push(n.why));
   if(ev&&ev.must&&sel[ev.must.key]==null) bad.push(ev.must.why);     // ハプニング: これをしないとアウト
@@ -682,8 +681,6 @@ function judge(){
     const drop=()=>{ if(rank==="best") rank="ok"; };
     faint.forEach(k=>{ bad.push("うすくのせた"+ITEMS.find(i=>i.key===k).name+"が、近くで見ると少し目立った"); drop(); });
     if(sel.conceal==null){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
-    if(amount("base")<0.25){ bad.push("ファンデがうすくて、肌の赤みがすけていた"); drop(); }
-    if(amount("base")>0.7){ bad.push("ファンデが少し厚くて、首との色の差が見えた"); drop(); }
     if(!has("brow")){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
     if(!has("lip") && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
     s.need.concat(ev&&ev.need?[ev.need]:[]).forEach(n=>{ if(!tg.has(n.tag)){ bad.push(n.why); drop(); } });

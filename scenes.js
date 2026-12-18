@@ -6,7 +6,7 @@
 
 window.ITEMS = [
   { key:"base", name:"ファンデ", min:2, info:"下地とファンデーション。肌の色むらをととのえる", opts:[
-    { name:"ぬる", hana:0, look:{base:true} } ]},
+    { name:"ぬる", hana:0, look:{base:0.5} } ]},
   { key:"conceal", name:"コンシーラー", min:1, info:"クマやニキビあとなど、気になる所だけをかくす", opts:[
     { name:"ぬる", hana:0, look:{conceal:true} } ]},
   { key:"powder", name:"パウダー", min:1, info:"テカリとくずれを防ぐ", opts:[
@@ -50,7 +50,6 @@ const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), 
 const half=a=>a<0.5?2*a:a+0.5;                                       // 0→0、0.5→1、1→1.5
 const keep=(o,f)=>(o.tags||[]).filter(f);
 window.AMT = {
-  base:   { color:"#eec3a6", look:(o,a)=>({base:a}), hana:(o,a)=>a>0.7?(a-0.7)*5:0, tags:()=>[] },
   brow:   { color:"#8a6250", look:(o,a)=>({...o.look,browA:Math.min(1,o.look.browA*(0.2+1.6*a))}), hana:(o,a)=>o.hana*half(a)+Math.max(0,a-0.6)*2.5,
             tags:(o,a)=>a>(o.look.browArch?0.3:0.8)?["brow","browHeavy"]:["brow"], too:[0.85,"まゆがこすぎて、顔がきつく見えた"] },
   lens:   { look:(o,a)=>{ const l=o.look.lens.slice(), k=Math.min(1,0.1+a*1.1); l[1]*=k/0.65>1?1:k/0.65; l[3]*=Math.min(1.3,half(a)); l[5]*=half(a); return {lens:l}; }, hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,t=>t==="lens"||(t==="lensColor"?a>0.15:a>0.4)) },
