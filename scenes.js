@@ -57,7 +57,7 @@ window.AMT = {
   shadow: { look:(o,a)=>({shadow:o.look.shadow,shadowA:2*a}), hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,()=>a>0.15), too:[0.85,"アイシャドウがこすぎて、まぶたがはれて見えた"] },
   glitter:{ color:"#e8c27a", lab:["少し","たっぷり"], look:(o,a)=>({glitter:a>0.6?"#ffffff":"#fffbe8",glitterN:a}), hana:(o,a)=>4*a, tags:(o,a)=>a>0.65?["glitter","glitterMany"]:["glitter"] },
   cheek:  { look:(o,a)=>({cheek:[mixHex("#f7b3a6","#ff4f7d",Math.min(1,a*1.1)),0.08+0.82*Math.pow(a,1.6)]}), hana:(o,a)=>3*a, tags:(o,a)=>[a>0.62?"cheekHeavy":"cheek"], too:[0.85,"チークがこすぎて、ほおが赤い丸に見えた"] },
-  lip:    { look:(o,a)=>{ const c=o.look.lip, red=c[1]>0.9; return {lip:[c[0],Math.min(1,(red?1:c[1]*1.5)*Math.pow(a,red?1.5:1.1))]}; }, hana:(o,a)=>o.look.lip[1]>0.9?4.8*Math.pow(a,1.5):o.hana*half(a), tags:(o,a)=>keep(o,t=>t!=="lipRed"||a>0.6) },
+  lip:    { look:(o,a)=>{ const c=o.look.lip, red=c[1]>0.9; return {lip:[c[0],red?Math.min(1,0.25+1.2*a):Math.min(1,c[1]*1.5*Math.pow(a,1.1))]}; }, hana:(o,a)=>(o.look.lip[1]>0.9?2.5:o.hana)*half(a), tags:(o,a)=>keep(o,t=>t!=="lipRed"||a>0.3) },
   gloss:  { color:"#f3a3b4", lab:["少し","たっぷり"], look:(o,a)=>({gloss:1.4*a}), hana:(o,a)=>2*a, tags:o=>o.tags },
 };
 
@@ -94,7 +94,8 @@ window.SCENES = [
       { tag:"glitter", why:"ラメは、面接には光りすぎ" },
       { tag:"lipRed", why:"真っ赤なリップは、面接では強すぎる" },
       { tag:"cheekHeavy", why:"チークがこすぎる" },
-      { tag:"lashVol", why:"ボリュームまつ毛は、面接では盛りすぎに見える" } ],
+      { tag:"lashVol", why:"ボリュームまつ毛は、面接では盛りすぎに見える" },
+      { tag:"color", why:"まぶたの色は、面接では目立ちすぎる。ブラウン系が基本" } ],
     plus:[ { tag:"browHeavy", why:"まゆをはっきり描いたので、しっかりした印象" } ],
     need:[],
     people:[
@@ -127,6 +128,7 @@ window.SCENES = [
     ng:[
       { tag:"wing", why:"はね上げラインは、主役より目立ってしまう" },
       { tag:"glitterMany", why:"ラメがたっぷりすぎて、花嫁より光っている" },
+      { tag:"lensHeavy", why:"色もフチも強いカラコンは、主役より目立ってしまう" },
       { tag:"cheekHeavy", why:"チークがこすぎる" },
       { tag:"browHeavy", why:"まゆが強すぎる" } ],
     plus:[
