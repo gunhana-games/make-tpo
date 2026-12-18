@@ -45,18 +45,18 @@ window.ITEMS = [
 /* ================= 濃さ（スライダー）=================
    a = 0〜1。のせた時は 0.5 から始まる。0.5 が ITEMS に書いた見た目・華やかさと同じになるようにしてある。
    look = 絵に渡す形／hana = 華やかさ／tags = 濃さで変わるしるし（うすければ、赤いリップも「真っ赤」にならない）
-   lab = スライダーの左右の字 */
+   too = [これより濃いと, その理由]（どの場面でもアウト。見た目がはっきり変になる所）／lab = スライダーの左右の字 */
 const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), x=p(a), y=p(b); return "#"+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
 const half=a=>a<0.5?2*a:a+0.5;                                       // 0→0、0.5→1、1→1.5
 const keep=(o,f)=>(o.tags||[]).filter(f);
 window.AMT = {
   base:   { color:"#eec3a6", look:(o,a)=>({base:a}), hana:(o,a)=>a>0.7?(a-0.7)*5:0, tags:()=>[] },
   brow:   { color:"#8a6250", look:(o,a)=>({...o.look,browA:Math.min(1,o.look.browA*(0.2+1.6*a))}), hana:(o,a)=>o.hana*half(a)+Math.max(0,a-0.6)*2.5,
-            tags:(o,a)=>a>(o.look.browArch?0.3:0.8)?["brow","browHeavy"]:["brow"] },
+            tags:(o,a)=>a>(o.look.browArch?0.3:0.8)?["brow","browHeavy"]:["brow"], too:[0.85,"まゆがこすぎて、顔がきつく見えた"] },
   lens:   { look:(o,a)=>{ const l=o.look.lens.slice(), k=Math.min(1,0.1+a*1.1); l[1]*=k/0.65>1?1:k/0.65; l[3]*=Math.min(1.3,half(a)); l[5]*=half(a); return {lens:l}; }, hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,t=>t==="lens"||(t==="lensColor"?a>0.15:a>0.4)) },
-  shadow: { look:(o,a)=>({shadow:o.look.shadow,shadowA:2*a}), hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,()=>a>0.15) },
+  shadow: { look:(o,a)=>({shadow:o.look.shadow,shadowA:2*a}), hana:(o,a)=>o.hana*half(a), tags:(o,a)=>keep(o,()=>a>0.15), too:[0.85,"アイシャドウがこすぎて、まぶたがはれて見えた"] },
   glitter:{ color:"#e8c27a", lab:["少し","たっぷり"], look:(o,a)=>({glitter:a>0.6?"#ffffff":"#fffbe8",glitterN:a}), hana:(o,a)=>4*a, tags:(o,a)=>a>0.65?["glitter","glitterMany"]:["glitter"] },
-  cheek:  { look:(o,a)=>({cheek:[mixHex("#f7b3a6","#ff4f7d",Math.min(1,a*1.1)),0.08+0.82*Math.pow(a,1.6)]}), hana:(o,a)=>3*a, tags:(o,a)=>[a>0.62?"cheekHeavy":"cheek"] },
+  cheek:  { look:(o,a)=>({cheek:[mixHex("#f7b3a6","#ff4f7d",Math.min(1,a*1.1)),0.08+0.82*Math.pow(a,1.6)]}), hana:(o,a)=>3*a, tags:(o,a)=>[a>0.62?"cheekHeavy":"cheek"], too:[0.85,"チークがこすぎて、ほおが赤い丸に見えた"] },
   lip:    { look:(o,a)=>{ const c=o.look.lip, red=c[1]>0.9; return {lip:[c[0],Math.min(1,(red?1:c[1]*1.5)*Math.pow(a,red?1.5:1.1))]}; }, hana:(o,a)=>o.look.lip[1]>0.9?4.8*Math.pow(a,1.5):o.hana*half(a), tags:(o,a)=>keep(o,t=>t!=="lipRed"||a>0.6) },
   gloss:  { color:"#f3a3b4", lab:["少し","たっぷり"], look:(o,a)=>({gloss:1.4*a}), hana:(o,a)=>2*a, tags:o=>o.tags },
 };

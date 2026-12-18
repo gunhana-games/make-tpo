@@ -281,7 +281,7 @@
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261217d"></script>
+<script src="scenes.js?v=20261218a"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -669,7 +669,8 @@ function judge(){
   // 光る物も、ごくうすくなら、仕事の場でも即アウトにはしない（お葬式だけは別）
   const faint=s.quiet?[]:FAINT.filter(k=>has(k)&&amount(k)<0.3&&hit.some(n=>n.tag===k)); for(const k of faint) hit.splice(hit.findIndex(n=>n.tag===k),1);
   if(!has("base")) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
-  if(has("base")&&amount("base")>0.85) bad.push("ファンデが厚すぎて、顔だけ白く浮いていた");
+  if(has("base")&&amount("base")>0.8) bad.push("ファンデが厚すぎて、顔だけ白く浮いていた");
+  for(const k in AMT) if(AMT[k].too && has(k) && amount(k)>AMT[k].too[0]) bad.push(AMT[k].too[1]);   // こすぎて、どの場面でも変に見える
   hit.forEach(n=>bad.push(n.why));
   if(ev&&ev.must&&sel[ev.must.key]==null) bad.push(ev.must.why);     // ハプニング: これをしないとアウト
   if(h>s.max) bad.push("全体に盛りすぎて、この場には華やかすぎた");
