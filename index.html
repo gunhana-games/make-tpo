@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
   /* 書体: Zen Maru Gothic（SIL OFL 1.1）から、使う文字だけを取り出したもの。作り直しは tools/build_font.py */
-  @font-face{font-family:"TpoMaru";font-weight:500;font-display:swap;src:url(fonts/maru-500.woff2?v=3) format("woff2")}
-  @font-face{font-family:"TpoMaru";font-weight:700;font-display:swap;src:url(fonts/maru-700.woff2?v=3) format("woff2")}
-  @font-face{font-family:"TpoMaru";font-weight:900;font-display:swap;src:url(fonts/maru-900.woff2?v=3) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:500;font-display:swap;src:url(fonts/maru-500.woff2?v=4) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:700;font-display:swap;src:url(fonts/maru-700.woff2?v=4) format("woff2")}
+  @font-face{font-family:"TpoMaru";font-weight:900;font-display:swap;src:url(fonts/maru-900.woff2?v=4) format("woff2")}
   :root{ --ink:#6b3f50; --sub:#8a5a6a; --pink:#e98aa6; --line:#e3b6c4; --paper:#fffaf8; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"TpoMaru","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-weight:500;background:#f3c9d6;color:var(--ink)}
@@ -180,6 +180,14 @@
   #sumNote{font-size:12px;color:var(--sub);min-height:0;margin:8px 0 0}
   /* ほかのゲーム（入口サイト）と作者のXへの小さなリンク */
   .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+  /* 月額メンバーのおまけ */
+  .tag.star{display:none;background:#fff3c9;color:#a8741a;font-weight:700} .tag.star.on{display:inline-block}
+  .mhead{margin:18px 2px 0;font-size:12px;font-weight:700;color:var(--sub)}
+  .srow.lock{border-style:dashed;background:#fffaf8;color:var(--sub)} .srow small.lim{padding:2px 8px;border-radius:99px;background:#fff3c9;color:#a8741a;font-weight:700}
+  #bYara b{margin-left:6px;padding:1px 7px;border-radius:99px;background:#fff3c9;color:#a8741a;font-size:11px} #bYara.on{background:#6b3f50;border-color:#6b3f50;color:#fff}
+  #selNote{display:none;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff7e0;font-size:13px;line-height:1.7} #selNote.on{display:block}
+  #selNote button{display:block;margin-top:6px;padding:8px 14px;border-radius:99px;border:0;background:#f0a63a;color:#fff;font-size:13px;font-weight:700}
+  #rank.yara .mark{color:#6b3f50} #rank.yara .mark small{font-size:20px}
   .more-games,.author-x{font-size:13px;font-weight:700;text-decoration:none;padding:8px 16px;border-radius:999px;background:#fff}
   .more-games{color:var(--ink);border:2px solid var(--pink)}
   .author-x{color:var(--sub);border:1px solid var(--line)}
@@ -226,6 +234,7 @@
     <button class="big" id="bStart">はじめる</button>
     <div class="row"><button id="bSel">場面をえらぶ</button></div>
     <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
+    <div data-gh-member></div>
   </div>
 
   <div class="sheet" id="sAsk">
@@ -255,7 +264,7 @@
   </div>
 
   <div class="sheet" id="sSum">
-    <span class="tag">今回の成績</span>
+    <span class="tag">今回の成績</span> <span class="tag star" id="sumStar">★ サポーター</span>
     <h2 id="sumWord"></h2>
     <p id="sumTxt"></p>
     <div id="sumGrid"></div>
@@ -280,10 +289,12 @@
     <span class="tag">場面をえらぶ</span>
     <p id="selTxt"></p>
     <button class="big" id="bRound">3場面で遊ぶ</button>
+    <div class="row"><button id="bYara"></button></div>
+    <div id="selNote"><span></span><button id="bCode">合言葉を入れる</button></div>
     <div id="selList"></div>
   </div>
 </div>
-<script src="scenes.js?v=20261218c"></script>
+<script src="scenes.js?v=20261220a"></script>
 <script src="audio.js?v=20261214"></script>
 <script>
 "use strict";
@@ -526,25 +537,34 @@ let sceneNo = 0, sel = {}, curCat = 0, ready = 0, playing = false, lastRank = nu
 let round = [0], rpos = 0;                                         // 1周 = 場面3つ。round は場面の番号のならび、rpos は今いる位置
 const ROUND = 3;
 const scene = () => SCENES[sceneNo];
+// ---- 月額メンバーのおまけ（段は gunhana-support.js が持つ。0=なし、1=おやつ、2=ごはん、3=ごちそう）----
+//   段1〜: わざとやらかすモード・成績の画像に★の印／段2〜: 限定の行き先（scenes.js で m:2 の場面）。記録は、無料の記録とは別の入れ物（make-tpo-member）
+const lvl=()=>{ try{ return window.ghMember?window.ghMember.level():0; }catch(e){ return 0; } };
+const FREE = SCENES.filter(s=>!s.m), canPlay = s => (s.m||0)<=lvl();
+let yara = false, lastY = 0; const YARA_MIN = 6;                    // わざとやらかすモード: 出発まで6分で、アウトの理由をいくつ重ねられるか
+const yaraWord = n => n>=9?"伝説のやらかし":n>=6?"大やらかし":n>=3?"だいぶ、やらかした":n>=1?"ちょっと、やらかした":"ふつうに、行けてしまった";
 // 濃さ（0〜1）。スライダーのあるコスメ（scenes.js の AMT）だけ。のせた時は、まん中の 0.5 から始まる
 let amt = {};
 const amount = k => amt[k]==null?0.5:amt[k];
 const has = k => sel[k]!=null && (!AMT[k] || amount(k)>=0.06);      // スライダーをいちばん下まで下げたら、ぬっていないのと同じ
-const limit = () => scene().time + ((ev&&ev.dt)||0);               // 出発までの時間（ハプニングでのびちぢみする）
+const limit = () => yara ? YARA_MIN : scene().time + ((ev&&ev.dt)||0);               // 出発までの時間（ハプニングでのびちぢみする）
 // 場面ごとの最高評価と、「一度遊んだ」しるしを、このブラウザに残す
 const ORDER = ["out","weak","ok","best"];
 let store = { best:{}, seen:{} };
 try{ const j=JSON.parse(localStorage.getItem("make-tpo-save")||"null"); if(j&&j.best&&j.seen) store=j; }catch(e){}
-function save(){ try{ localStorage.setItem("make-tpo-save",JSON.stringify(store)); }catch(e){} }
+let mstore = { best:{}, seen:{}, yb:{} };                            // 限定の行き先の記録と、わざとやらかすモードの自己ベスト（yb）
+try{ const j=JSON.parse(localStorage.getItem("make-tpo-member")||"null"); if(j&&j.best&&j.seen&&j.yb) mstore=j; }catch(e){}
+const bk = s => s.m ? mstore : store;
+function save(){ try{ localStorage.setItem("make-tpo-save",JSON.stringify(store)); localStorage.setItem("make-tpo-member",JSON.stringify(mstore)); }catch(e){} }
 // 1周の場面を決める。まだ◎を取っていない場面を先に出す。いちばん最初の1周は、出勤から始める
 function newRound(){
-  const first=!Object.keys(store.seen).length, idx=SCENES.map((s,i)=>i).sort(()=>Math.random()-0.5).sort((a,b)=>(store.best[SCENES[a].key]==="best")-(store.best[SCENES[b].key]==="best"));
+  const first=!Object.keys(store.seen).length, got=i=>bk(SCENES[i]).best[SCENES[i].key]==="best", idx=SCENES.map((s,i)=>i).filter(i=>canPlay(SCENES[i])).sort(()=>Math.random()-0.5).sort((a,b)=>got(a)-got(b)); yara=false;
   round = first ? [0].concat(idx.filter(i=>i!==0).slice(0,ROUND-1)) : idx.slice(0,ROUND);
   rpos=0; sceneNo=round[0]; results={}; openAsk();
 }
 const lastInRound = () => rpos>=round.length-1;
 // ハプニング: はじめての場面には出さない。2回目からは、4回に3回くらい何かが起きる
-function pickEvent(){ const s=scene(); if(!store.seen[s.key] || Math.random()<0.25) return null;
+function pickEvent(){ const s=scene(); if(yara || !bk(s).seen[s.key] || Math.random()<0.25) return null;
   const c=EVENTS.filter(e=>!(e.skip&&e.skip(s))); return c[Math.floor(Math.random()*c.length)]||null; }
 
 // えらんだコスメ → 絵に渡す形・華やかさ・使った時間
@@ -586,9 +606,9 @@ function setPlay(on){ playing=on; app.classList.toggle("idle",!on); if(!on){ $("
 function openAsk(keep){
   clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove();   // 結果の音と紙ふぶきを、次の画面に持ちこまない
   const s=scene(); loadWear(window.WEAR&&WEAR[s.key]); if(!keep) ev=pickEvent(); setPlay(false); app.classList.remove("out"); sel={}; amt={}; extra={}; curCat=0; redraw(); app.style.background=s.bg;
-  $("askNo").textContent=round.length>1?`${rpos+1} / ${round.length}`:"えらんだ場面"; $("askName").textContent=s.name; $("askText").textContent="「"+s.ask+"」";
+  $("askNo").textContent=yara?"わざとやらかすモード":round.length>1?`${rpos+1} / ${round.length}`:"えらんだ場面"; $("askName").textContent=s.name; $("askText").textContent="「"+s.ask+"」";
   $("askEv").style.display=ev?"block":"none"; if(ev) $("askEv").innerHTML=`<b>今日のハプニング</b>${ev.name}<br><small>${ev.note}</small>`;
-  $("askTime").innerHTML=`出発まで <b>${limit()}分</b>。時間いっぱい使わなくてもいい。足しすぎにも気をつけて。`;
+  $("askTime").innerHTML=yara?`出発まで <b>${limit()}分</b>しかない。<br>この場で、いちばん場ちがいなメイクをねらおう。`:`出発まで <b>${limit()}分</b>。時間いっぱい使わなくてもいい。足しすぎにも気をつけて。`;
   if(bgm) bgmStart();                                             // 場面に合わせて、BGMの大きさを変える（お葬式は小さく）
   show("sAsk");
 }
@@ -670,7 +690,7 @@ function judge(){
   const hit=s.ng.filter(n=>tg.has(n.tag));
   // 光る物も、ごくうすくなら、仕事の場でも即アウトにはしない（お葬式だけは別）
   const faint=s.quiet?[]:FAINT.filter(k=>has(k)&&amount(k)<0.3&&hit.some(n=>n.tag===k)); for(const k of faint) hit.splice(hit.findIndex(n=>n.tag===k),1);
-  if(!has("base")) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
+  if(!has("base") && !s.bare) bad.push(s.key==="funeral"?"ノーメイクは、今はかえって失礼とされる":"ファンデーションなしで、肌の赤みがそのまま");
   for(const k in AMT) if(AMT[k].too && has(k) && amount(k)>AMT[k].too[0]) bad.push(AMT[k].too[1]);   // こすぎて、どの場面でも変に見える
   hit.forEach(n=>bad.push(n.why));
   if(ev&&ev.must&&sel[ev.must.key]==null) bad.push(ev.must.why);     // ハプニング: これをしないとアウト
@@ -680,7 +700,7 @@ function judge(){
     rank = h>=s.good ? "best" : (h>=s.good*0.6 ? "ok" : "weak");
     const drop=()=>{ if(rank==="best") rank="ok"; };
     faint.forEach(k=>{ bad.push("うすくのせた"+ITEMS.find(i=>i.key===k).name+"が、近くで見ると少し目立った"); drop(); });
-    if(sel.conceal==null){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
+    if(sel.conceal==null && !s.bare){ bad.push("クマとニキビあとが、かくれていない"); drop(); }
     if(!has("brow")){ bad.push("まゆを描いていないので、顔がぼんやりして見えた"); drop(); }
     if(!has("lip") && !s.quiet){ bad.push("くちびるに色がなく、顔色がさびしく見えた"); drop(); }
     s.need.concat(ev&&ev.need?[ev.need]:[]).forEach(n=>{ if(!tg.has(n.tag)){ bad.push(n.why); drop(); } });
@@ -694,6 +714,7 @@ function judge(){
       bad.push((s.quiet ? (rank==="weak"?"顔のととのえ方が、だいぶ足りない":"顔のととのえ方が、あと少し足りない") : (rank==="weak"?"華やかさが、だいぶ足りない":"華やかさが、あと少し足りない"))+(can.length?"（"+can.join("・")+" などを足せた）":"（色や濃さを一段上げられた）"));
     }
     s.plus.forEach(p=>{ if(tg.has(p.tag)) good.push(p.why); });
+    if(s.bare && rank==="best" && !has("base")) good.push("ファンデーションなしで、顔色がそのまま伝わった");
     if(rank==="best") good.unshift(s.quiet?"この場にちょうどいい、ひかえめなメイク":"この場にちょうどいい華やかさ");
   }
   return {rank,good,bad,h,smudge};
@@ -703,22 +724,24 @@ function goOut(){
   const s=scene(), r=judge(), R=RANKS[r.rank]; lastRank=r.rank; setPlay(false);
   const wk=window.WEAR&&WEAR[s.key], on=wearOk(wk); extra = r.smudge ? {smudge:1} : {}; if(on) extra.wear=wk; redraw(); app.classList.toggle("stand",on);
   const th=document.createElement("canvas"); th.width=th.height=300; { const t=th.getContext("2d"), b=BGI[s.img]; if(on){ t.fillStyle=s.bg; t.fillRect(0,0,300,300); if(b&&b.complete&&b.naturalWidth){ const k=Math.max(300/b.naturalWidth,300/b.naturalHeight); t.drawImage(b,150-b.naturalWidth*k/2,150-b.naturalHeight*k/2,b.naturalWidth*k,b.naturalHeight*k); } t.drawImage(cv,52,100,920,920,0,0,300,300); } else t.drawImage(cv,212,350,600,600,0,0,300,300); }   // 成績のまとめ用に、この時の顔を小さく取っておく
-  results[sceneNo]={rank:r.rank,th};
-  store.seen[s.key]=1; if(ORDER.indexOf(r.rank)>ORDER.indexOf(store.best[s.key]||"")) store.best[s.key]=r.rank;
-  const comp = !store.comp && SCENES.every(x=>store.best[x.key]==="best"); if(comp) store.comp=1; $("comp").style.display=comp?"block":"none"; save();
+  results[sceneNo]={rank:r.rank,th}; const B=bk(s), yn=yara&&r.rank==="out"?r.bad.length:0; lastY=yn;
+  if(yara){ if(yn>(mstore.yb[s.key]||0)) mstore.yb[s.key]=yn; }      // わざとやらかすモードは、ふつうの記録にさわらない
+  else { B.seen[s.key]=1; if(ORDER.indexOf(r.rank)>ORDER.indexOf(B.best[s.key]||"")) B.best[s.key]=r.rank; }
+  const comp = !yara && !store.comp && FREE.every(x=>store.best[x.key]==="best"); if(comp) store.comp=1; $("comp").style.display=comp?"block":"none"; save();
   $("bubFace").textContent=FACES[s.people[0].who]||"🙂"; $("bubWho").textContent=s.people[0].who; $("bubTxt").textContent=s.people[0][r.rank];
-  const tips=TIPS[s.key]||[]; $("tip").textContent=tips.length?"ひとことメモ: "+tips[Math.floor(Math.random()*tips.length)]:"";
+  const tips=TIPS[s.key]||[]; $("tip").textContent=yara?"この場面の自己ベスト: アウトの理由 "+(mstore.yb[s.key]||0)+"個":tips.length?"ひとことメモ: "+tips[Math.floor(Math.random()*tips.length)]:"";
   $("bg").style.backgroundImage=`url(${s.img})`; app.classList.add("out"); SE.arrive(); $("arrive").textContent=s.arrive;
   for(const e of document.querySelectorAll(".late")){ e.style.animation="none"; void e.offsetWidth; e.style.animation=""; }
-  $("rank").className="late "+r.rank; const m=$("rank").querySelector(".mark"); m.textContent=R.mark; m.style.animation="none"; void m.offsetWidth; m.style.animation="";
-  $("resScene").textContent=s.name; $("resWord").textContent=R.word;
+  $("rank").className="late "+(yara?"yara":r.rank); const m=$("rank").querySelector(".mark"); if(yara) m.innerHTML=yn+"<small>個</small>"; else m.textContent=R.mark; m.style.animation="none"; void m.offsetWidth; m.style.animation="";
+  $("resScene").textContent=yara?s.name+"・アウトの理由":s.name; $("resWord").textContent=yara?yaraWord(yn):R.word; $("line").style.display=yara?"none":"";
   const says=$("says"); says.innerHTML="";
   s.people.slice(1).forEach((p,i)=>{ const d=document.createElement("div"); d.className="say"; d.style.animationDelay=(1.2+i*0.5)+"s";
     const b=document.createElement("b"), f=document.createElement("i"); f.textContent=FACES[p.who]||"🙂"; b.appendChild(f); b.appendChild(document.createTextNode(p.who)); const sp=document.createElement("span"); sp.textContent=p[r.rank]; d.appendChild(b); d.appendChild(sp); says.appendChild(d); });
   const why=$("why"); why.innerHTML="";
-  r.good.forEach(t=>{ const d=document.createElement("div"); d.className="g"; d.textContent=t; why.appendChild(d); });
+  if(!yara) r.good.forEach(t=>{ const d=document.createElement("div"); d.className="g"; d.textContent=t; why.appendChild(d); });
+  if(yara&&!yn){ const d=document.createElement("div"); d.textContent=r.bad.length?"アウトには、ならなかった。この場の「やってはいけない」を思い出そう":"この場に、ちょうどいいメイクになってしまった"; why.appendChild(d); }
   r.bad.forEach(t=>{ const d=document.createElement("div"); d.className="b"; d.textContent=t; why.appendChild(d); });
-  why.style.display=(r.good.length+r.bad.length)?"block":"none";
+  why.style.display=(yara||r.good.length+r.bad.length)?"block":"none";
   // この場の「ちょうどいい幅」と、自分の位置を見せる
   const span=Math.max(16,s.max*1.5), pc=v=>Math.min(100,v/span*100)+"%";
   $("lineOk").style.left=pc(s.good); $("lineOk").style.width=(Math.min(100,s.max/span*100)-s.good/span*100)+"%";
@@ -727,15 +750,15 @@ function goOut(){
   $("bNext").textContent=!lastInRound()?"つぎの場面へ":(round.length>1?"今回の成績を見る":"場面一覧へ");
   $("sResult").scrollTop=0; show("sResult");
   clearTimeout(resTimer);
-  resTimer=setTimeout(()=>{ if(r.rank==="best"){ SE.best(); confetti(); } else SE[r.rank](); },2200);
+  resTimer=setTimeout(()=>{ if(yara?yn>=6:r.rank==="best"){ SE.best(); confetti(); } else SE[r.rank](); },2200);
 }
 // ---- 6場面の成績 ----
 function openSum(){
   clearTimeout(resTimer); setPlay(false); app.classList.remove("out"); extra={}; sel={}; ev=null; redraw();
   const n=round.filter(i=>results[i]&&results[i].rank==="best").length, N=round.length;
   $("sumWord").textContent = n>=N?"TPOメイクの達人！":n>=N-1?"おしゃれ上手":n>=1?"ただいま勉強中":"まずは、行き先を思い出そう";
-  const all=SCENES.filter(s=>store.best[s.key]==="best").length;
-  $("sumTxt").innerHTML=`今回のぴったり（◎）は <b>${n} / ${N}</b><br><small>これまでに◎を取った場面: ${all} / ${SCENES.length}</small>`;
+  const all=FREE.filter(s=>store.best[s.key]==="best").length; $("sumStar").classList.toggle("on",lvl()>=1);
+  $("sumTxt").innerHTML=`今回のぴったり（◎）は <b>${n} / ${N}</b><br><small>これまでに◎を取った場面: ${all} / ${FREE.length}</small>`;
   const box=$("sumGrid"); box.innerHTML="";
   round.forEach((i,k)=>{ const r=results[i]; if(!r) return; const d=document.createElement("div"); d.className="cell"; d.style.animationDelay=(0.15+k*0.15)+"s";
     const m=document.createElement("i"); m.textContent=RANKS[r.rank].mark; if(r.rank==="out") m.className="out";
@@ -745,19 +768,26 @@ function openSum(){
 // ---- 場面えらび ----
 function openSel(){
   clearTimeout(resTimer); for(const c of document.querySelectorAll(".confetti")) c.remove(); setPlay(false); app.classList.remove("out"); extra={}; sel={}; ev=null; redraw();
-  const n=SCENES.filter(s=>store.best[s.key]==="best").length; $("selTxt").innerHTML=`ぴったり（◎）を取った場面: <b>${n} / ${SCENES.length}</b>`+(n>=SCENES.length?"　全部 ◎！":"");
+  if(yara&&lvl()<1) yara=false;
+  const n=FREE.filter(s=>store.best[s.key]==="best").length; $("selTxt").innerHTML=yara?`出発まで <b>${YARA_MIN}分</b>しかない。<br>その場で、いちばん場ちがいなメイクをねらおう。<br>アウトの理由を、いくつ重ねられる？`:`ぴったり（◎）を取った場面: <b>${n} / ${FREE.length}</b>`+(n>=FREE.length?"　全部 ◎！":"");
+  $("bRound").style.display=yara?"none":""; const by=$("bYara"); by.className=yara?"on":""; by.innerHTML=yara?"ふつうのモードにもどる":"わざとやらかすモード"+(lvl()<1?"<b>メンバー限定</b>":"");
   const box=$("selList"); box.innerHTML="";
-  SCENES.forEach((s,i)=>{ const b=document.createElement("button"), m=document.createElement("i"), k=store.best[s.key], sm=document.createElement("small"); b.className="srow";
-    m.textContent=k?RANKS[k].mark:"-"; m.className=k?(k==="out"?"out":""):"no"; sm.textContent=s.time+"分";
-    b.appendChild(m); b.appendChild(document.createTextNode(s.name)); b.appendChild(sm); b.onclick=()=>{ SE.btn(); if(!bgm||bgm.paused) bgmStart(); round=[i]; rpos=0; sceneNo=i; openAsk(); }; box.appendChild(b); });
+  SCENES.forEach((s,i)=>{ const b=document.createElement("button"), m=document.createElement("i"), lock=!canPlay(s), k=bk(s).best[s.key], y=mstore.yb[s.key], sm=document.createElement("small"); b.className="srow"+(lock?" lock":"");
+    if(s.m&&!SCENES[i-1].m){ const h=document.createElement("div"); h.className="mhead"; h.textContent="月額メンバーの行き先"; box.appendChild(h); }
+    if(yara){ m.textContent=y?y:"-"; m.className=y?"":"no"; } else { m.textContent=k?RANKS[k].mark:"-"; m.className=k?(k==="out"?"out":""):"no"; }
+    sm.textContent=lock?"メンバー限定":(yara?YARA_MIN:s.time)+"分"; if(lock) sm.className="lim";
+    b.appendChild(m); b.appendChild(document.createTextNode(s.name)); b.appendChild(sm); b.onclick=()=>{ SE.btn(); if(lock){ memberNote(2); return; } if(!bgm||bgm.paused) bgmStart(); round=[i]; rpos=0; sceneNo=i; openAsk(); }; box.appendChild(b); });
   $("sSel").scrollTop=0; show("sSel");
 }
+// 鍵のかかった物をおした時: どのプランからか を伝えて、合言葉を入れる所（最初の画面）へ案内する
+function memberNote(lv){ const n=$("selNote"); n.firstElementChild.innerHTML=(lv>=2?"ごはんプラン":"おやつプラン")+"からの、月額メンバー限定です。<br>合言葉は、最初の画面で入れられます。"; n.classList.add("on"); n.scrollIntoView({block:"nearest"}); }
 // ---- 成績を1枚の画像にする（ファイルを直接開いた時は、ブラウザの決まりで保存できない）----
 function saveImage(){
   const W=1200,H=675,c=document.createElement("canvas"), x=c.getContext("2d"), F=(w,px)=>`${w==400?500:w} ${px}px "TpoMaru","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; c.width=W; c.height=H;
   const n=round.filter(i=>results[i]&&results[i].rank==="best").length, N=round.length;
   x.fillStyle="#fbd7e3"; x.fillRect(0,0,W,H); x.fillStyle="#fffaf8"; x.beginPath(); if(x.roundRect) x.roundRect(36,36,W-72,H-72,40); else x.rect(36,36,W-72,H-72); x.fill();
   x.textBaseline="alphabetic"; x.fillStyle="#8a5a6a"; x.font=F(700,26); x.fillText("TPOメイクゲーム「そのメイクで行くの？」",80,100);
+  if(lvl()>=1){ x.textAlign="right"; x.fillStyle="#c58a1c"; x.fillText("★ サポーター",W-80,100); x.textAlign="left"; }
   x.fillStyle="#6b3f50"; x.font=F(700,56); x.fillText($("sumWord").textContent,80,170);
   x.fillStyle="#e9739a"; x.font=F(700,40); x.textAlign="right"; x.fillText(`◎ ${n} / ${N}`,W-80,170); x.textAlign="center";
   round.forEach((i,k)=>{ const r=results[i], s=SCENES[i], step=(W-160)/N, cx=80+step*(k+0.5), cy=362, R=128;
@@ -786,7 +816,7 @@ function confetti(){ const cols=["#e98aa6","#f6c85f","#9ad0c2","#b9a2e8","#fff"]
     d.style.animationDelay=(Math.random()*0.4)+"s"; app.appendChild(d); setTimeout(()=>d.remove(),2200); } }
 function share(){
   const s=scene(), R=RANKS[lastRank||"ok"];
-  const text=`「${s.name}」に行くメイクをしたら… ${R.mark} ${R.word}\n#そのメイクで行くの`;
+  const text=yara?`「${s.name}」に、わざと場ちがいなメイクで行ったら… アウトの理由 ${lastY}個「${yaraWord(lastY)}」\n#そのメイクで行くの`:`「${s.name}」に行くメイクをしたら… ${R.mark} ${R.word}\n#そのメイクで行くの`;
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(SHARE_URL),"_blank","noopener");
 }
 
@@ -817,6 +847,10 @@ $("rng").addEventListener("input",slide); $("rng").addEventListener("change",()=
 $("mute").onclick=()=>{ setMute(!muted); if(!muted) SE.btn(); };
 $("mute").classList.toggle("off",muted);
 $("bShare").onclick=share;
+$("bYara").onclick=once(()=>{ SE.btn(); if(lvl()<1){ memberNote(1); return; } yara=!yara; $("selNote").classList.remove("on"); openSel(); });
+$("bCode").onclick=once(()=>{ SE.btn(); $("selNote").classList.remove("on"); show("sTitle"); $("sTitle").scrollTop=$("sTitle").scrollHeight; });
+// 合言葉を入れたら、その場で鍵を外す（読みこみ直しなし）
+addEventListener("gh-member",()=>{ loadBg(); if($("sSel").classList.contains("show")){ $("selNote").classList.remove("on"); openSel(); } $("sumStar").classList.toggle("on",lvl()>=1); });
 
 // まばたき
 (function loop(){ setTimeout(()=>{ if(ready>=2){ redraw(true); setTimeout(()=>redraw(false),140); } loop(); }, 2600+Math.random()*3000); })();
@@ -824,7 +858,8 @@ imgOpen.onload = imgClose.onload = ()=>{ ready++; redraw(); };
 imgOpen.onerror = imgClose.onerror = function(){ if(!/\.png$/.test(this.src)) this.src=this.src.replace(/\.webp.*$/,".png"); };   // WebP が読めない古いブラウザは png
 imgOpen.src="face.webp?v=1"; imgClose.src="face_close.webp?v=1";
 // 行き先の背景は、遊んでいる間に先に読んでおく（着いた時に、絵がおくれて出ないように）
-addEventListener("load",()=>setTimeout(()=>{ for(const s of SCENES){ const i=BGI[s.img]=new Image(); i.src=s.img; } },1500));
+function loadBg(){ for(const s of SCENES) if(canPlay(s)&&!BGI[s.img]){ const i=BGI[s.img]=new Image(); i.src=s.img; } }      // 限定の行き先の背景は、メンバーの時だけ読む
+addEventListener("load",()=>setTimeout(loadBg,1500));
 show("sTitle");
 window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, store:()=>store, saveImage, sel:()=>sel, amt:o=>{ amt=o; redraw(); if(playing) refresh(); }, set:o=>{ sel=o; redraw(); if(playing) refresh(); }, judge, scene:n=>{ sceneNo=n; round=[n]; rpos=0; ev=null; openAsk(true); }, round:a=>{ round=a; rpos=0; sceneNo=a[0]; results={}; ev=null; openAsk(true); } };
 </script>
@@ -892,6 +927,10 @@ window.DBG={ event:k=>{ ev=EVENTS.find(e=>e.key===k)||null; openAsk(true); }, st
 })();
 </script>
 <!-- アクセス解析ここまで -->
+<script>
+// 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
+window.GH_PERKS=[["月550円",["わざとやらかすモード（いちばん場ちがいなメイクをねらう）","成績の画像に「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","＋ 限定の行き先を3つ（同窓会・免許の写真・健康診断）"]],["月3,300円",["月1,100円と月550円のおまけを全部","＋ 月に1つ、行き先をリクエスト"]]];
+</script>
 <script src="https://gunhana.com/gunhana-support.js" defer></script>
 </body>
 </html>

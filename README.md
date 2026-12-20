@@ -50,3 +50,12 @@
 
 - 2026-12-08 公開の準備。公開しないファイルは `.gitignore` に書いてある。
 - 公開したら、セッション「入口サイト（gunhana.com）の運営」に知らせる（みんちりえのクレジットを、公開に合わせてサイトの使用素材ページに載せてもらうため）
+
+
+## 月額メンバーのおまけ（2026-12-20）
+
+- おやつ（段1〜）：わざとやらかすモード（出発まで6分で、アウトの理由をいくつ重ねられるか。記録は `make-tpo-member` の `yb`）／成績の画像とまとめに「★ サポーター」
+- ごはん（段2〜）：限定の行き先3つ（同窓会・免許の写真・健康診断。`scenes.js` で `m:2` の場面）。記録は `make-tpo-member`（無料の `make-tpo-save` とは別）。無料の「n / 9」・1周・全部◎のお祝いには入らない
+- 合言葉の入口は最初の画面（`data-gh-member`）。段は `gunhana-support.js` の `ghMember.level()`
+- 素材：`bg_reunion.jpg`・`bg_license.jpg`・`bg_checkup.jpg` と `wear/reunion`・`license`・`checkup` は、ChatGPT の画像生成（Codex）で作成（`tools/codex_bg.py`・`tools/codex_image.py`）。作者名の表示が必要な素材は足していない
+- 書体：字を足したので `fonts/maru-*.woff2` を作り直した（`?v=4`）
